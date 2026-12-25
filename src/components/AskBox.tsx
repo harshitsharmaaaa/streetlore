@@ -1,0 +1,132 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+type LocationOption = { id: string; name: string; placeType: string; storyCount: number };
+type Citation = {
+  storyId: string;
+  storyTitle: string;
+  segmentIndex: number;
+  segmentId: string | null;
+  startMs: number | null;
+  endMs: number | null;
+  quote: string;
+  note: string;
+  languageCode: string;
+  recordedAt: string | null;
+  contributor: string;
+};
+type Answer = {
+  answer: string;
+  confidence: number;
+  citations: Citation[];
+  limitations: string[];
+};
+
+export default function AskBox({
+  fixedLocation,
+  locations,
+}: {
+  fixedLocation?: { id: string; name: string };
+  locations?: LocationOption[];
+}) {
+  const [locationId, setLocationId] = useState(fixedLocation?.id ?? locations?.[0]?.id ?? "");
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ answer: Answer; citations: Citation[] } | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!locationId || query.trim().length < 3) return;
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await fetch(`/api/locations/${locationId}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: query.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Request failed");
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Request failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="card p-5">
+      <form onSubmit={submit} className="space-y-3">
+        {!fixedLocation && locations && (
+          <select
+            value={locationId}
+            onChange={(e) => setLocationId(e.target.value)}
+            className="w-full rounded-xl border border-[var(--color-line)] bg-white px-3 py-2 text-sm"
+          >
+            {locations.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name} ({l.storyCount} memories)
+              </option>
+            ))}
+          </select>
+        )}
+        <textarea
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          rows={3}
+          placeholder={fixedLocation ? `Ask about ${fixedLocation.name}… e.g. “What was here 40 years ago?”` : "Ask about a place…"}
+          className="w-full resize-none rounded-xl border border-[var(--color-line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--color-indigo)]"
+        />
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-[var(--color-ink-soft)]">Answers cite original transcripts and audio timestamps.</p>
+          <button type="submit" disabled={loading || !locationId} className="btn-primary !px-5 !py-2 text-sm disabled:opacity-50">
+            {loading ? "Thinking…" : "Ask"}
+          </button>
+        </div>
+      </form>
+      {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {result && (
+        <div className="mt-5 space-y-4 border-t border-[var(--color-line)] pt-5">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm leading-relaxed">{result.answer.answer}</p>
+            <span className="chip shrink-0">{Math.round(result.answer.confidence * 100)}% confidence</span>
+          </div>
+          {result.answer.limitations?.length > 0 && (
+            <div className="rounded-xl bg-[var(--color-paper-dark)] p-3 text-xs text-[var(--color-ink-soft)]">
+              <p className="font-semibold">Limitations</p>
+              <ul className="mt-1 list-disc pl-4">
+                {result.answer.limitations.map((l, i) => <li key={i}>{l}</li>)}
+              </ul>
+            </div>
+          )}
+          {result.citations.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">Evidence</p>
+              <div className="mt-2 space-y-2">
+                {result.citations.map((c, i) => (
+                  <div key={i} className="rounded-xl border border-[var(--color-line)] bg-white p-3 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-soft)]">
+                      <Link href={`/stories/${c.storyId}`} className="font-semibold text-[var(--color-indigo)] hover:underline">
+                        {c.storyTitle}
+                      </Link>
+                      <span>· {c.contributor}</span>
+                      {c.recordedAt && <span>· {c.recordedAt}</span>}
+                      {c.startMs != null && <span>· {Math.floor(c.startMs / 1000)}s</span>}
+                    </div>
+                    <p className="mt-2 italic text-[var(--color-ink)]">“{c.quote}”</p>
+                    {c.note && <p className="mt-1 text-xs text-[var(--color-ink-soft)]">{c.note}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

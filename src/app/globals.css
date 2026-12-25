@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --color-paper: #faf6ef;
+  --color-paper-dark: #f1eadf;
+  --color-ink: #1c1b33;
+  --color-ink-soft: #4a4868;
+  --color-indigo: #3133a3;
+  --color-indigo-deep: #1b1c4b;
+  --color-accent: #e96c2f;
+  --color-accent-soft: #f6b58f;
+  --color-gold: #ffb053;
+  --color-sage: #7d8f69;
+  --color-line: #ddd3c2;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif {
+  font-family: var(--font-fraunces), Georgia, serif;
+}
+
+.card {
+  background: #fffdf8;
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(27, 28, 75, 0.04), 0 12px 30px -18px rgba(27, 28, 75, 0.18);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: #fffdf8;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  color: var(--color-ink-soft);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-indigo);
+  color: #fff;
+  padding: 0.8rem 1.4rem;
+  font-weight: 600;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.btn-primary:hover {
+  background: var(--color-indigo-deep);
+  transform: translateY(-1px);
+}
+
+.btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+  padding: 0.8rem 1.4rem;
+  font-weight: 600;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.btn-accent:hover {
+  background: #d35a24;
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: #fffdf8;
+  color: var(--color-ink);
+  padding: 0.8rem 1.4rem;
+  font-weight: 600;
+}
+.btn-ghost:hover {
+  border-color: var(--color-indigo);
+  color: var(--color-indigo);
+}
+
+.maplibregl-popup-content {
+  border-radius: 14px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -18px rgba(27, 28, 75, 0.45);
+  border: 1px solid var(--color-line);
+}
+.maplibregl-popup-tip {
+  border-top-color: #fffdf8;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.marker-pin {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px 999px 999px 0;
+  transform: rotate(-45deg);
+  background: var(--color-accent);
+  border: 3px solid #fffdf8;
+  box-shadow: 0 6px 14px -6px rgba(27, 28, 75, 0.55);
+  cursor: pointer;
+}
+.marker-pin::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 999px;
+  background: #fffdf8;
+}
+.marker-pin.cluster {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  transform: none;
+  background: var(--color-indigo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}

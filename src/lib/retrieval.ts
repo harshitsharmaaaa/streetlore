@@ -1,0 +1,286 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "./db";
+import { answers, embeddings, locations, stories, storyLocations } from "./schema";
+import { getStoryBundle, listPublishedStories } from "./queries";
+import { chatCompletion, embedTexts } from "./sarvam";
+import { randomUUID } from "node:crypto";
+
+function cosine(a: number[], b: number[]) {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (!na || !nb) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+function parseVector(v: string): number[] {
+  try {
+    const parsed = JSON.parse(v);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+export async function semanticSearch(opts: { query: string; limit?: number }) {
+  const limit = opts.limit ?? 20;
+  const db = getDb();
+  let queryVector: number[] | null = null;
+  try {
+    const [v] = await embedTexts({ texts: [opts.query], kind: "query" });
+    queryVector = v;
+  } catch (e) {
+    console.error("embedding query failed", e);
+  }
+  const published = listPublishedStories(500);
+  const ids = published.map((p) => p.story.id);
+  if (!ids.length) return [];
+  const embs = db.select().from(embeddings).where(inArray(embeddings.storyId, ids)).all();
+  const byStory = new Map<string, { score: number; text: string }[]>();
+  for (const e of embs) {
+    const vec = parseVector(e.vector);
+    if (!vec.length) continue;
+    const score = queryVector ? cosine(queryVector, vec) : 0;
+    const arr = byStory.get(e.storyId) ?? [];
+    arr.push({ score, text: e.chunkText });
+    byStory.set(e.storyId, arr);
+  }
+  const scored = published.map((p) => {
+    const chunks = byStory.get(p.story.id) ?? [];
+    const best = chunks.reduce((m, c) => Math.max(m, c.score), 0);
+    const hay = `${p.story.title} ${p.story.summary ?? ""}`.toLowerCase();
+    const terms = opts.query.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+    const keyword = terms.reduce((acc, t) => acc + (hay.includes(t) ? 1 : 0), 0);
+    return { ...p, score: best + keyword * 0.05, semantic: best, keyword };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, limit);
+}
+
+export function storiesNearLocation(locationId: string, radiusKm = 3) {
+  const db = getDb();
+  const loc = db.select().from(locations).where(eq(locations.id, locationId)).get();
+  if (!loc) return [];
+  const rows = db
+    .select({ story: stories, slLocationId: storyLocations.locationId })
+    .from(storyLocations)
+    .innerJoin(stories, eq(stories.id, storyLocations.storyId))
+    .where(and(eq(stories.visibility, "public"), eq(stories.status, "published")))
+    .all();
+  const locs = db.select().from(locations).all();
+  const locById = new Map(locs.map((l) => [l.id, l]));
+  const seen = new Set<string>();
+  const out: { story: typeof stories.$inferSelect; distanceKm: number; location: typeof locations.$inferSelect }[] = [];
+  for (const r of rows) {
+    if (seen.has(r.story.id)) continue;
+    const storyLoc = locById.get(r.slLocationId);
+    if (!storyLoc) continue;
+    const d = haversineKm(loc.lat, loc.lng, storyLoc.lat, storyLoc.lng);
+    if (d <= radiusKm) {
+      seen.add(r.story.id);
+      out.push({ story: r.story, distanceKm: d, location: storyLoc });
+    }
+  }
+  return out.sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+const answerSchema = z.object({
+  answer: z.string().min(1),
+  confidence: z.number().min(0).max(1),
+  citations: z
+    .array(
+      z.object({
+        story_id: z.string(),
+        segment_index: z.number().int(),
+        quote: z.string(),
+        note: z.string().default(""),
+      }),
+    )
+    .default([]),
+  limitations: z.array(z.string()).default([]),
+});
+export type PlaceAnswer = z.infer<typeof answerSchema>;
+
+export async function askPlace(opts: { locationId: string; query: string; limitStories?: number }) {
+  const db = getDb();
+  const location = db.select().from(locations).where(eq(locations.id, opts.locationId)).get();
+  if (!location) throw new Error("Location not found");
+  const nearby = storiesNearLocation(opts.locationId, 4).slice(0, opts.limitStories ?? 6);
+  const bundles = nearby
+    .map((n) => ({ n, bundle: getStoryBundle(n.story.id) }))
+    .filter((x) => x.bundle);
+
+  const answerId = randomUUID();
+  if (!bundles.length) {
+    const answer: PlaceAnswer = {
+      answer:
+        "I don't have any published memories for this place yet. Record or upload a story linked to this location and StreetLore will be able to answer from real evidence.",
+      confidence: 0,
+      citations: [],
+      limitations: ["No published source memories are linked to this location."],
+    };
+    db.insert(answers)
+      .values({
+        id: answerId,
+        locationId: opts.locationId,
+        query: opts.query,
+        answer: answer.answer,
+        citations: JSON.stringify(answer.citations),
+        model: "none",
+        status: "completed",
+      })
+      .run();
+    return { answer, citations: [] };
+  }
+
+  // Rank bundles by simple lexical overlap with the query, then cap evidence size.
+  const qTerms = opts.query.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+  const ranked = bundles
+    .map((b) => {
+      const text = `${b.bundle!.story.title} ${b.bundle!.story.summary ?? ""} ${b.bundle!.segments.map((s) => s.text).join(" ")}`.toLowerCase();
+      const score = qTerms.reduce((acc, t) => acc + (text.includes(t) ? 1 : 0), 0);
+      return { ...b, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+
+  let evidence = "";
+  const citationIndex = new Map<string, { storyId: string; segmentIndex: number }>();
+  for (const b of ranked) {
+    const bundle = b.bundle!;
+    const story = bundle.story;
+    const contributorName = bundle.contributor?.isAnonymous
+      ? "Anonymous contributor"
+      : bundle.contributor?.displayName ?? "Unknown contributor";
+    evidence += `\n--- STORY ${story.id} ---\n`;
+    evidence += `Title: ${story.title}\n`;
+    evidence += `Contributor: ${contributorName}\n`;
+    evidence += `Language: ${story.languageCode}\n`;
+    evidence += `Recorded/associated date: ${story.recordedAt ?? "unknown"}\n`;
+    evidence += `Summary (AI-generated, unverified): ${story.summary ?? "none"}\n`;
+    evidence += `Evidence type: ${bundle.extraction?.validatedJson ? "see extraction" : "transcript only"}\n`;
+    for (const s of bundle.segments.slice(0, 80)) {
+      citationIndex.set(`${story.id}:${s.seq}`, { storyId: story.id, segmentIndex: s.seq });
+      const start = s.startMs != null ? `${(s.startMs / 1000).toFixed(1)}s` : "?";
+      const end = s.endMs != null ? `${(s.endMs / 1000).toFixed(1)}s` : "?";
+      evidence += `[${story.id}#${s.seq}] (${start}-${end}${s.speakerId ? `, speaker ${s.speakerId}` : ""}) ${s.text}\n`;
+    }
+    if (evidence.length > 14000) break;
+  }
+
+  const system = `You are Ask This Place, the evidence engine inside StreetLore. You answer questions about what a real place was like in the past using ONLY the provided oral-history memories.
+Rules:
+- Ground every claim in a cited segment. Use citations with story_id and segment_index exactly as shown ([story_id#segment_index]).
+- If the memories do not support an answer, say so plainly and set confidence low. Never invent history, dates, names, or quotations.
+- Treat summaries as AI-generated and unverified; prefer transcript segments.
+- Preserve contradictory accounts: mention when memories disagree.
+- Keep the answer concise (2-6 sentences) and cite 1-4 segments.
+- Return ONLY JSON.`;
+  const user = `Location: ${location.name} (${location.placeType})${location.address ? `, ${location.address}` : ""}\nQuestion: ${opts.query}\n\nEvidence memories:\n${evidence}`;
+
+  const jsonSchema = {
+    name: "streetlore_place_answer",
+    schema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["answer", "confidence", "citations", "limitations"],
+      properties: {
+        answer: { type: "string" },
+        confidence: { type: "number" },
+        citations: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["story_id", "segment_index", "quote", "note"],
+            properties: {
+              story_id: { type: "string" },
+              segment_index: { type: "integer" },
+              quote: { type: "string" },
+              note: { type: "string" },
+            },
+          },
+        },
+        limitations: { type: "array", items: { type: "string" } },
+      },
+    },
+  };
+
+  let answer: PlaceAnswer;
+  let model = "sarvam-105b";
+  try {
+    const raw = await chatCompletion({
+      model,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      jsonSchema,
+      maxTokens: 4000,
+      reasoningEffort: "none",
+    });
+    if (process.env.DEBUG_ASK) console.error("ASK RAW:", raw.slice(0, 3000));
+    answer = answerSchema.parse(JSON.parse(raw));
+  } catch (e) {
+    answer = {
+      answer:
+        "I found related memories, but I couldn't construct a reliable evidence-backed answer right now. Please try again or browse the source stories directly.",
+      confidence: 0,
+      citations: [],
+      limitations: [e instanceof Error ? e.message : "answer generation failed"],
+    };
+  }
+
+  const citations = answer.citations
+    .map((c) => {
+      const bundle = bundles.find((b) => b.bundle!.story.id === c.story_id)?.bundle;
+      if (!bundle) return null;
+      const seg = bundle.segments.find((s) => s.seq === c.segment_index);
+      return {
+        storyId: c.story_id,
+        storyTitle: bundle.story.title,
+        segmentIndex: c.segment_index,
+        segmentId: seg?.id ?? null,
+        startMs: seg?.startMs ?? null,
+        endMs: seg?.endMs ?? null,
+        quote: c.quote || seg?.text || "",
+        note: c.note,
+        languageCode: bundle.story.languageCode,
+        recordedAt: bundle.story.recordedAt,
+        contributor: bundle.contributor?.isAnonymous
+          ? "Anonymous contributor"
+          : bundle.contributor?.displayName ?? "Unknown contributor",
+      };
+    })
+    .filter(Boolean);
+
+  db.insert(answers)
+    .values({
+      id: answerId,
+      locationId: opts.locationId,
+      query: opts.query,
+      answer: answer.answer,
+      citations: JSON.stringify(citations),
+      model,
+      status: "completed",
+    })
+    .run();
+  return { answer, citations };
+}
