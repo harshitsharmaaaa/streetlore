@@ -91,6 +91,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
     async function init() {
       if (!containerRef.current || mapRef.current) return;
       const ml = await import("maplibre-gl");
+      ml.setWorkerUrl("/maplibre-gl-worker.mjs");
       if (cancelled || !containerRef.current) return;
       const map = new ml.Map({
         container: containerRef.current,
