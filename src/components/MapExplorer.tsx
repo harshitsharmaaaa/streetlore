@@ -1,5 +1,6 @@
 "use client";
 
+import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -90,30 +91,22 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
     async function init() {
       if (!containerRef.current || mapRef.current) return;
       const ml = await import("maplibre-gl");
-      await import("maplibre-gl/dist/maplibre-gl.css");
       if (cancelled || !containerRef.current) return;
       const map = new ml.Map({
         container: containerRef.current,
-        style: {
-          version: 8,
-          sources: {
-            osm: {
-              type: "raster",
-              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-              tileSize: 256,
-              attribution: "© OpenStreetMap contributors",
-            },
-          },
-          layers: [{ id: "osm", type: "raster", source: "osm" }],
-        },
+        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
         center: [77.209, 28.631],
         zoom: 13,
+        attributionControl: { compact: true },
+      });
+      map.on("error", (e) => {
+        console.error("map error", e.error ?? e);
       });
       map.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
       mapRef.current = map;
       map.on("load", () => setReady(true));
     }
-    init();
+    init().catch((e) => console.error("map init failed", e));
     return () => {
       cancelled = true;
     };
@@ -223,7 +216,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
       <div className="relative h-[70vh] min-h-[480px] overflow-hidden rounded-3xl border border-[var(--color-line)]">
         <div ref={containerRef} className="absolute inset-0" />
         <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-xl bg-white/90 px-3 py-2 text-[11px] text-[var(--color-ink-soft)] backdrop-blur">
-          © OpenStreetMap contributors · {memories.length} places · {memories.reduce((a, m) => a + m.storyCount, 0)} memories
+          © OpenStreetMap · © CARTO · {memories.length} places · {memories.reduce((a, m) => a + m.storyCount, 0)} memories
         </div>
       </div>
     </div>
