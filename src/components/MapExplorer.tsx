@@ -95,7 +95,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
       if (cancelled || !containerRef.current) return;
       const map = new ml.Map({
         container: containerRef.current,
-        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
         center: [77.209, 28.631],
         zoom: 13,
         attributionControl: { compact: true },
@@ -216,8 +216,13 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
       </aside>
       <div className="relative h-[70vh] min-h-[480px] overflow-hidden rounded-3xl border border-[var(--color-line)]">
         <div ref={containerRef} className="absolute inset-0" />
+        {!ready && (
+          <div className="absolute inset-0 z-10 grid place-items-center bg-[var(--color-paper)]/80 text-sm text-[var(--color-ink-soft)]">
+            Loading map…
+          </div>
+        )}
         <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-xl bg-white/90 px-3 py-2 text-[11px] text-[var(--color-ink-soft)] backdrop-blur">
-          © OpenStreetMap · © CARTO · {memories.length} places · {memories.reduce((a, m) => a + m.storyCount, 0)} memories
+          © OpenStreetMap · © CARTO · Voyager style · {memories.length} places · {memories.reduce((a, m) => a + m.storyCount, 0)} memories
         </div>
       </div>
     </div>
