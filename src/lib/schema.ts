@@ -233,6 +233,41 @@ export const consents = sqliteTable("consents", {
     .default(sql`(datetime('now'))`),
 });
 
+export const interviewPrompts = sqliteTable("interview_prompts", {
+  id: text("id").primaryKey(),
+  locationId: text("location_id")
+    .notNull()
+    .references(() => locations.id, { onDelete: "cascade" }),
+  prompt: text("prompt").notNull(),
+  languageCode: text("language_code"),
+  ord: integer("ord").notNull().default(0),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export const shareCollections = sqliteTable("share_collections", {
+  id: text("id").primaryKey(),
+  token: text("token").notNull().unique(),
+  name: text("name").notNull(),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
+
+export const shareCollectionStories = sqliteTable(
+  "share_collection_stories",
+  {
+    collectionId: text("collection_id")
+      .notNull()
+      .references(() => shareCollections.id, { onDelete: "cascade" }),
+    storyId: text("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.collectionId, t.storyId] })],
+);
+
 export const answers = sqliteTable("answers", {
   id: text("id").primaryKey(),
   locationId: text("location_id").references(() => locations.id, {

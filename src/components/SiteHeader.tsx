@@ -14,6 +14,7 @@ export default function SiteHeader() {
           <Link href="/map" className="hover:text-[var(--color-ink)]">Memory Map</Link>
           <Link href="/ask" className="hover:text-[var(--color-ink)]">Ask This Place</Link>
           <Link href="/capture" className="hover:text-[var(--color-ink)]">Record a story</Link>
+          <Link href="/interview/loc-inner-circle" className="hover:text-[var(--color-ink)]">Interview</Link>
           <Link href="/search" className="hover:text-[var(--color-ink)]">Search</Link>
         </nav>
         <div className="flex items-center gap-3">
@@ -26,6 +27,7 @@ export default function SiteHeader() {
               <Link href="/map" className="block rounded-lg px-3 py-2 hover:bg-[var(--color-paper-dark)]">Memory Map</Link>
               <Link href="/ask" className="block rounded-lg px-3 py-2 hover:bg-[var(--color-paper-dark)]">Ask This Place</Link>
               <Link href="/capture" className="block rounded-lg px-3 py-2 hover:bg-[var(--color-paper-dark)]">Record a story</Link>
+              <Link href="/interview/loc-inner-circle" className="block rounded-lg px-3 py-2 hover:bg-[var(--color-paper-dark)]">Interview</Link>
               <Link href="/search" className="block rounded-lg px-3 py-2 hover:bg-[var(--color-paper-dark)]">Search</Link>
             </div>
           </details>

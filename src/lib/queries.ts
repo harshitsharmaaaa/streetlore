@@ -6,8 +6,11 @@ import {
   entities,
   entityRelations,
   extractions,
+  interviewPrompts,
   locations,
   recordings,
+  shareCollectionStories,
+  shareCollections,
   stories,
   storyLocations,
   transcriptSegments,
@@ -165,4 +168,98 @@ export function getEmbeddingsForStories(storyIds: string[]) {
     .from(embeddings)
     .where(inArray(embeddings.storyId, storyIds))
     .all();
+}
+
+export function listPromptsForLocation(locationId: string) {
+  const db = getDb();
+  return db
+    .select()
+    .from(interviewPrompts)
+    .where(eq(interviewPrompts.locationId, locationId))
+    .orderBy(interviewPrompts.ord)
+    .all();
+}
+
+export function addPrompt(locationId: string, prompt: string, ord: number, languageCode?: string) {
+  const db = getDb();
+  const id = `prompt-${locationId}-${ord}-${Date.now().toString(36)}`;
+  db.insert(interviewPrompts)
+    .values({ id, locationId, prompt, ord, languageCode: languageCode ?? null })
+    .run();
+  return id;
+}
+
+export function getContributor(id: string) {
+  const db = getDb();
+  return db.select().from(contributors).where(eq(contributors.id, id)).get();
+}
+
+export function listStoriesForContributor(contributorId: string) {
+  const db = getDb();
+  return db
+    .select({ story: stories, location: locations })
+    .from(stories)
+    .leftJoin(storyLocations, eq(storyLocations.storyId, stories.id))
+    .leftJoin(locations, eq(locations.id, storyLocations.locationId))
+    .where(eq(stories.contributorId, contributorId))
+    .orderBy(desc(stories.createdAt))
+    .all();
+}
+
+export function relatedStoriesFor(storyId: string, limit = 6) {
+  const db = getDb();
+  const names = db
+    .select({ normalizedName: entities.normalizedName })
+    .from(entities)
+    .where(eq(entities.storyId, storyId))
+    .all()
+    .map((e) => e.normalizedName)
+    .filter(Boolean);
+  if (!names.length) return [];
+  const rows = db
+    .select({
+      story: stories,
+      shared: sql<number>`count(distinct ${entities.normalizedName})`,
+    })
+    .from(entities)
+    .innerJoin(stories, eq(stories.id, entities.storyId))
+    .where(and(inArray(entities.normalizedName, names), eq(stories.status, "published")))
+    .groupBy(stories.id)
+    .orderBy(desc(sql`count(distinct ${entities.normalizedName})`))
+    .all();
+  return rows
+    .filter((r) => r.story.id !== storyId)
+    .slice(0, limit)
+    .map((r) => ({ story: r.story, sharedCount: Number(r.shared) }));
+}
+
+export function createShareCollection(name: string, storyIds: string[]) {
+  const db = getDb();
+  const id = `col-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const token = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  db.insert(shareCollections).values({ id, token, name }).run();
+  for (const storyId of storyIds) {
+    db.insert(shareCollectionStories).values({ collectionId: id, storyId }).run();
+  }
+  return { id, token };
+}
+
+export function getShareCollection(token: string) {
+  const db = getDb();
+  const collection = db
+    .select()
+    .from(shareCollections)
+    .where(eq(shareCollections.token, token))
+    .get();
+  if (!collection) return null;
+  const items = db
+    .select({ story: stories, contributor: contributors, location: locations })
+    .from(shareCollectionStories)
+    .innerJoin(stories, eq(stories.id, shareCollectionStories.storyId))
+    .innerJoin(contributors, eq(contributors.id, stories.contributorId))
+    .leftJoin(storyLocations, eq(storyLocations.storyId, stories.id))
+    .leftJoin(locations, eq(locations.id, storyLocations.locationId))
+    .where(eq(shareCollectionStories.collectionId, collection.id))
+    .all();
+  return { collection, items };
 }

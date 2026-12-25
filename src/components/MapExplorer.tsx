@@ -47,6 +47,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
   const [decade, setDecade] = useState("all");
   const [placeType, setPlaceType] = useState("all");
   const [ready, setReady] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
 
   const languages = useMemo(
     () => Array.from(new Set(memories.flatMap((m) => m.stories.map((s) => s.languageCode)))).sort(),
@@ -109,7 +110,10 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
       mapRef.current = map;
       map.whenReady(() => setReady(true));
     }
-    init().catch((e) => console.error("map init failed", e));
+    init().catch((e) => {
+      console.error("map init failed", e);
+      setMapError(e instanceof Error ? e.message : String(e));
+    });
     return () => {
       cancelled = true;
       mapRef.current?.remove();
@@ -210,9 +214,17 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
       </aside>
       <div className="relative h-[70vh] min-h-[480px] overflow-hidden rounded-3xl border border-[var(--color-line)]">
         <div ref={containerRef} className="absolute inset-0 z-0" />
-        {!ready && (
+        {!ready && !mapError && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-[var(--color-paper)]/80 text-sm text-[var(--color-ink-soft)]">
             Loading map…
+          </div>
+        )}
+        {mapError && (
+          <div className="absolute inset-0 z-10 grid place-items-center bg-[var(--color-paper)] p-6 text-center text-sm text-red-700">
+            <div>
+              <p className="font-semibold">Map failed to load</p>
+              <p className="mt-1 text-xs">{mapError}</p>
+            </div>
           </div>
         )}
         <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-xl bg-white/90 px-3 py-2 text-[11px] text-[var(--color-ink-soft)] backdrop-blur">

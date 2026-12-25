@@ -35,6 +35,9 @@ export default async function LocationPage({ params }: Params) {
           <span className="chip">{location.placeType}</span>
           <span className="chip">{stories.length} memor{stories.length === 1 ? "y" : "ies"}</span>
           {location.address && <span className="chip">{location.address}</span>}
+          <Link href={`/interview/${location.id}`} className="chip !border-[var(--color-accent)] !text-[var(--color-accent)] hover:underline">
+            🎙 Interview someone here
+          </Link>
         </div>
         <h1 className="mt-3 font-serif text-4xl font-semibold">{location.name}</h1>
         {location.description && <p className="mt-2 max-w-2xl text-[var(--color-ink-soft)]">{location.description}</p>}

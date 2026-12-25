@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 
 type LocationOption = { id: string; name: string; placeType: string; storyCount: number };
@@ -36,6 +36,36 @@ export default function AskBox({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ answer: Answer; citations: Citation[] } | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const listen = async (text: string) => {
+    if (speaking) {
+      audioRef.current?.pause();
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    try {
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, languageCode: "en-IN" }),
+      });
+      if (!res.ok) throw new Error("TTS failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => {
+        setSpeaking(false);
+        URL.revokeObjectURL(url);
+      };
+      await audio.play();
+    } catch {
+      setSpeaking(false);
+    }
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +124,17 @@ export default function AskBox({
         <div className="mt-5 space-y-4 border-t border-[var(--color-line)] pt-5">
           <div className="flex items-start justify-between gap-3">
             <p className="text-sm leading-relaxed">{result.answer.answer}</p>
-            <span className="chip shrink-0">{Math.round(result.answer.confidence * 100)}% confidence</span>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <span className="chip">{Math.round(result.answer.confidence * 100)}% confidence</span>
+              <button
+                type="button"
+                onClick={() => listen(result.answer.answer)}
+                className="chip hover:border-[var(--color-indigo)]"
+                title="Read the answer aloud (Sarvam Bulbul TTS)"
+              >
+                {speaking ? "⏸ Stop" : "🔊 Listen"}
+              </button>
+            </div>
           </div>
           {result.answer.limitations?.length > 0 && (
             <div className="rounded-xl bg-[var(--color-paper-dark)] p-3 text-xs text-[var(--color-ink-soft)]">

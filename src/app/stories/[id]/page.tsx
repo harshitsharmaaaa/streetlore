@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canViewStory, getStoryBundle } from "@/lib/queries";
+import { canViewStory, getStoryBundle, relatedStoriesFor } from "@/lib/queries";
 import AudioPlayer from "@/components/AudioPlayer";
 import ReviewForm from "@/components/ReviewForm";
+import ShareFamilyButton from "@/components/ShareFamilyButton";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,7 @@ export default async function StoryPage({ params, searchParams }: Params) {
     (acc[t.targetLanguageCode] ??= []).push(t);
     return acc;
   }, {});
+  const related = relatedStoriesFor(id);
   const entityGroups = entities.reduce<Record<string, typeof entities>>((acc, e) => {
     (acc[e.type] ??= []).push(e);
     return acc;
@@ -69,7 +71,13 @@ export default async function StoryPage({ params, searchParams }: Params) {
         </div>
         <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight">{story.title}</h1>
         <p className="mt-2 text-[var(--color-ink-soft)]">
-          {contributor?.isAnonymous ? "Anonymous contributor" : contributor?.displayName ?? "Unknown contributor"}
+          {contributor ? (
+            <Link href={`/contributors/${contributor.id}`} className="font-semibold text-[var(--color-indigo)] hover:underline">
+              {contributor.isAnonymous ? "Anonymous contributor" : contributor.displayName}
+            </Link>
+          ) : (
+            "Unknown contributor"
+          )}
           {" · "}status: {story.status}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -105,6 +113,21 @@ export default async function StoryPage({ params, searchParams }: Params) {
         <section className="card mt-6 p-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">AI-generated summary — unverified</p>
           <p className="mt-2 leading-relaxed">{story.summary}</p>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section className="card mt-6 p-5">
+          <h2 className="font-serif text-xl font-semibold">Related memories</h2>
+          <p className="mt-1 text-xs text-[var(--color-ink-soft)]">Other stories sharing the same people, places and events.</p>
+          <div className="mt-3 space-y-2">
+            {related.map(({ story: s, sharedCount }) => (
+              <Link key={s.id} href={`/stories/${s.id}`} className="flex items-center justify-between rounded-xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm hover:border-[var(--color-indigo)]">
+                <span className="font-semibold">{s.title}</span>
+                <span className="text-xs text-[var(--color-ink-soft)]">{sharedCount} shared {sharedCount === 1 ? "entity" : "entities"}</span>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 
@@ -176,6 +199,7 @@ export default async function StoryPage({ params, searchParams }: Params) {
         </div>
 
         <aside className="space-y-6">
+          <ShareFamilyButton storyId={story.id} storyTitle={story.title} />
           <section className="card p-5">
             <h2 className="font-serif text-xl font-semibold">Extracted knowledge</h2>
             <div className="mt-4 space-y-4 text-sm">

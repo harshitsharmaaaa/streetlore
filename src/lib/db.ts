@@ -151,6 +151,25 @@ CREATE TABLE IF NOT EXISTS answers (
   status TEXT NOT NULL DEFAULT 'completed',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS interview_prompts (
+  id TEXT PRIMARY KEY,
+  location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+  prompt TEXT NOT NULL,
+  language_code TEXT,
+  ord INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS share_collections (
+  id TEXT PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS share_collection_stories (
+  collection_id TEXT NOT NULL REFERENCES share_collections(id) ON DELETE CASCADE,
+  story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+  PRIMARY KEY (collection_id, story_id)
+);
 CREATE INDEX IF NOT EXISTS idx_stories_status ON stories(status);
 CREATE INDEX IF NOT EXISTS idx_stories_visibility ON stories(visibility);
 CREATE INDEX IF NOT EXISTS idx_segments_story ON transcript_segments(story_id);
