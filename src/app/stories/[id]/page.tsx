@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { canViewStory, getStoryBundle, relatedStoriesFor } from "@/lib/queries";
 import AudioPlayer from "@/components/AudioPlayer";
 import ReviewForm from "@/components/ReviewForm";
@@ -8,6 +9,28 @@ import ShareFamilyButton from "@/components/ShareFamilyButton";
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ key?: string }> };
+
+export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
+  const { id } = await params;
+  const { key } = await searchParams;
+  const bundle = getStoryBundle(id);
+  if (!bundle || !canViewStory(bundle.story, key)) {
+    return { title: "Private memory — StreetLore" };
+  }
+  const { story } = bundle;
+  const desc =
+    story.summary ??
+    `An oral history memory${story.isSynthetic ? " (synthetic demo)" : ""} preserved on StreetLore.`;
+  return {
+    title: `${story.title} — StreetLore`,
+    description: desc.slice(0, 200),
+    openGraph: {
+      title: story.title,
+      description: desc.slice(0, 200),
+      type: "article",
+    },
+  };
+}
 
 function parseExtraction(json: string | null) {
   if (!json) return null;
