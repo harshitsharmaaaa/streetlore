@@ -101,15 +101,23 @@ body {
   color: var(--color-indigo);
 }
 
-.maplibregl-popup-content {
+.leaflet-popup-content-wrapper {
   border-radius: 14px;
-  padding: 0;
-  overflow: hidden;
   box-shadow: 0 18px 40px -18px rgba(27, 28, 75, 0.45);
   border: 1px solid var(--color-line);
+  overflow: hidden;
 }
-.maplibregl-popup-tip {
-  border-top-color: #fffdf8;
+.leaflet-popup-content {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+}
+.leaflet-popup-tip {
+  background: #fffdf8;
+}
+.leaflet-container {
+  font-family: inherit;
+  background: #efe9dd;
 }
 
 @keyframes pulse-ring {

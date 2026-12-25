@@ -1,6 +1,6 @@
 "use client";
 
-import "maplibre-gl/dist/maplibre-gl.css";
+import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -39,8 +39,9 @@ function yearOf(story: StoryPin) {
 
 export default function MapExplorer({ memories }: { memories: MemoryLocation[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<import("maplibre-gl").Map | null>(null);
-  const markersRef = useRef<import("maplibre-gl").Marker[]>([]);
+  const mapRef = useRef<import("leaflet").Map | null>(null);
+  const layerRef = useRef<import("leaflet").LayerGroup | null>(null);
+  const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState("all");
   const [decade, setDecade] = useState("all");
@@ -90,79 +91,72 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
     let cancelled = false;
     async function init() {
       if (!containerRef.current || mapRef.current) return;
-      const ml = await import("maplibre-gl");
-      ml.setWorkerUrl("/maplibre-gl-worker.mjs");
+      const L = await import("leaflet");
       if (cancelled || !containerRef.current) return;
-      const map = new ml.Map({
-        container: containerRef.current,
-        style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
-        center: [77.209, 28.631],
+      leafletRef.current = L;
+      const map = L.map(containerRef.current, {
+        center: [28.6315, 77.209],
         zoom: 13,
-        attributionControl: { compact: true },
+        zoomControl: true,
+        attributionControl: true,
       });
-      map.on("error", (e) => {
-        console.error("map error", e.error ?? e);
-      });
-      map.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        maxZoom: 20,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
+      }).addTo(map);
+      layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
-      map.on("load", () => setReady(true));
+      map.whenReady(() => setReady(true));
     }
     init().catch((e) => console.error("map init failed", e));
     return () => {
       cancelled = true;
+      mapRef.current?.remove();
+      mapRef.current = null;
+      layerRef.current = null;
     };
   }, []);
 
   useEffect(() => {
+    const L = leafletRef.current;
     const map = mapRef.current;
-    if (!map || !ready) return;
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
-    let ml: typeof import("maplibre-gl") | null = null;
-    import("maplibre-gl").then((mod) => {
-      ml = mod;
-      const bounds: [number, number][] = [];
-      for (const loc of filtered) {
-        const el = document.createElement("div");
-        el.className = "marker-pin cluster";
-        el.textContent = String(loc.storyCount);
-        el.title = `${loc.name} — ${loc.storyCount} memor${loc.storyCount === 1 ? "y" : "ies"}`;
-        const popupHtml = `
-          <div style="padding:14px;max-width:280px">
-            <p style="font-weight:700;font-size:14px;margin:0 0 4px">${esc(loc.name)}</p>
-            <p style="font-size:12px;color:#4a4868;margin:0 0 10px">${esc(loc.placeType)} · ${loc.storyCount} memor${loc.storyCount === 1 ? "y" : "ies"}</p>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              ${loc.stories
-                .slice(0, 4)
-                .map(
-                  (s) => `
-                  <a href="/stories/${s.id}" style="font-size:12px;color:#3133a3;text-decoration:none">
-                    ${esc(s.title)}${s.isSynthetic ? ' <span style="color:#b45309">(demo)</span>' : ""}
-                  </a>`,
-                )
-                .join("")}
-            </div>
-            <a href="/locations/${loc.id}" style="display:inline-block;margin-top:10px;font-size:12px;font-weight:600;color:#e96c2f;text-decoration:none">Open place →</a>
-          </div>`;
-        const marker = new ml!.Marker({ element: el })
-          .setLngLat([loc.lng, loc.lat])
-          .setPopup(new ml!.Popup({ offset: 24 }).setHTML(popupHtml))
-          .addTo(map);
-        markersRef.current.push(marker);
-        bounds.push([loc.lng, loc.lat]);
-      }
-      if (bounds.length && filtered.length !== memories.length) {
-        const lats = bounds.map((b) => b[1]);
-        const lngs = bounds.map((b) => b[0]);
-        map.fitBounds(
-          [
-            [Math.min(...lngs), Math.min(...lats)],
-            [Math.max(...lngs), Math.max(...lats)],
-          ],
-          { padding: 60, maxZoom: 15, duration: 600 },
-        );
-      }
-    });
+    const layer = layerRef.current;
+    if (!L || !map || !layer || !ready) return;
+    layer.clearLayers();
+    const bounds: [number, number][] = [];
+    for (const loc of filtered) {
+      const popupHtml = `
+        <div style="padding:14px;max-width:280px;font-family:inherit">
+          <p style="font-weight:700;font-size:14px;margin:0 0 4px">${esc(loc.name)}</p>
+          <p style="font-size:12px;color:#4a4868;margin:0 0 10px">${esc(loc.placeType)} · ${loc.storyCount} memor${loc.storyCount === 1 ? "y" : "ies"}</p>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${loc.stories
+              .slice(0, 4)
+              .map(
+                (s) => `
+                <a href="/stories/${s.id}" style="font-size:12px;color:#3133a3;text-decoration:none">
+                  ${esc(s.title)}${s.isSynthetic ? ' <span style="color:#b45309">(demo)</span>' : ""}
+                </a>`,
+              )
+              .join("")}
+          </div>
+          <a href="/locations/${loc.id}" style="display:inline-block;margin-top:10px;font-size:12px;font-weight:600;color:#e96c2f;text-decoration:none">Open place →</a>
+        </div>`;
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="marker-pin cluster">${loc.storyCount}</div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
+      });
+      L.marker([loc.lat, loc.lng], { icon })
+        .bindPopup(popupHtml, { maxWidth: 300 })
+        .addTo(layer);
+      bounds.push([loc.lat, loc.lng]);
+    }
+    if (bounds.length && filtered.length !== memories.length) {
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    }
   }, [filtered, ready, memories.length]);
 
   return (
@@ -215,7 +209,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
         </div>
       </aside>
       <div className="relative h-[70vh] min-h-[480px] overflow-hidden rounded-3xl border border-[var(--color-line)]">
-        <div ref={containerRef} className="absolute inset-0" />
+        <div ref={containerRef} className="absolute inset-0 z-0" />
         {!ready && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-[var(--color-paper)]/80 text-sm text-[var(--color-ink-soft)]">
             Loading map…
