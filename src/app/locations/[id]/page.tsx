@@ -73,6 +73,21 @@ export default async function LocationPage({ params }: Params) {
 
           <section>
             <h2 className="font-serif text-2xl font-semibold">Through time</h2>
+            {years.length > 1 && (() => {
+              const min = Math.min(...years.filter((y) => y > 0));
+              const max = Math.max(...years.filter((y) => y > 0));
+              const span = Math.max(max - min, 10);
+              return (
+                <div className="decade-bar mt-4" title="Memory density by year">
+                  {years.filter((y) => y > 0).map((y) => (
+                    <span
+                      key={y}
+                      style={{ width: `${Math.max((byYear[y].length / Math.max(...years.map((k) => byYear[k].length))) * 100, 8)}%`, opacity: 0.35 + 0.65 * ((y - min) / span) }}
+                    />
+                  ))}
+                </div>
+              );
+            })()}
             <div className="mt-4 space-y-4 border-l-2 border-[var(--color-line)] pl-5">
               {years.length ? years.map((y) => (
                 <div key={y}>

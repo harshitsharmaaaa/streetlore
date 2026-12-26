@@ -112,6 +112,18 @@ export default function AskBox({
           placeholder={fixedLocation ? `Ask about ${fixedLocation.name}… e.g. “What was here 40 years ago?”` : "Ask about a place…"}
           className="w-full resize-none rounded-xl border border-[var(--color-line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--color-indigo)]"
         />
+        <div className="flex flex-wrap gap-2">
+          {["What was here decades ago?", "Who lived here?", "What changed over time?", "Any stories from the 80s?"].map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setQuery(s)}
+              className="chip hover:border-[var(--color-indigo)] hover:text-[var(--color-indigo)]"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-[var(--color-ink-soft)]">Answers cite original transcripts and audio timestamps.</p>
           <button type="submit" disabled={loading || !locationId} className="btn-primary !px-5 !py-2 text-sm disabled:opacity-50">

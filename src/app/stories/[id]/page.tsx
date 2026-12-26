@@ -92,7 +92,12 @@ export default async function StoryPage({ params, searchParams }: Params) {
           {story.isSynthetic && <span className="chip !border-amber-300 !bg-amber-50 !text-amber-800">Synthetic demo</span>}
           {extractionData?.evidence_type && <span className="chip">{extractionData.evidence_type.replace("_", " ")}</span>}
         </div>
-        <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight">{story.title}</h1>
+        <h1 className="mt-3 font-serif text-4xl font-semibold leading-tight sm:text-5xl">{story.title}</h1>
+        {story.summary && (
+          <p className="dropcap mt-4 max-w-2xl font-serif text-lg italic leading-relaxed text-[var(--color-ink-soft)]">
+            {story.summary}
+          </p>
+        )}
         <p className="mt-2 text-[var(--color-ink-soft)]">
           {contributor ? (
             <Link href={`/contributors/${contributor.id}`} className="font-semibold text-[var(--color-indigo)] hover:underline">

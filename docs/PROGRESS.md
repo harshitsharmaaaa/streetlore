@@ -12,3 +12,7 @@
 - Fault-injection tests for worker edge cases.
 - Design upgrade pass.
 - E2E expansion + demo video.
+
+## Session 3 cont. — fault injection + design
+- Fault-injection found+fixed 3 real bugs: attempts clobbering (infinite retry), no fetch timeout (worker stall), orphan Sarvam jobs on missing files. Verified: permanent-failure job exhausts 4 attempts -> failed; stale job recovers -> completed.
+- Design pass: dropcap editorial summaries, decade-density bar on location pages, animated/hover map markers, AskBox suggested questions, global loading skeletons.

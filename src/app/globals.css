@@ -143,15 +143,64 @@ body {
   background: #fffdf8;
 }
 .marker-pin.cluster {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   transform: none;
   background: var(--color-indigo);
+  border: 3px solid #fffdf8;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+  box-shadow: 0 8px 18px -8px rgba(27, 28, 75, 0.6);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.marker-pin.cluster:hover {
+  transform: scale(1.12);
+  background: var(--color-indigo-deep);
+  z-index: 1000 !important;
+}
+@keyframes pin-drop {
+  0% { transform: translateY(-14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.leaflet-marker-icon.marker-pin.cluster {
+  animation: pin-drop 0.4s ease both;
+}
+
+/* Editorial helpers */
+.decade-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-paper-dark);
+}
+.decade-bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-indigo), var(--color-accent));
+}
+.dropcap::first-letter {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-size: 3.2em;
+  float: left;
+  line-height: 0.85;
+  padding-right: 0.12em;
+  padding-top: 0.05em;
+  color: var(--color-indigo);
+  font-weight: 600;
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--color-paper-dark) 25%, #e9e2d4 50%, var(--color-paper-dark) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 12px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
