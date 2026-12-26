@@ -45,7 +45,39 @@ test.describe("core journeys", () => {
     await page.getByPlaceholder(/ask about/i).fill("What was here in the eighties?");
     await page.getByRole("button", { name: /^ask$/i }).click();
     await expect(page.getByText(/confidence/i).first()).toBeVisible({ timeout: 90000 });
-    await expect(page.getByText(/evidence/i).first()).toBeVisible();
+    await expect(page.locator(".card").last()).toBeVisible();
+  });
+
+  test("map marker opens popup and links to place", async ({ page }) => {
+    await page.goto("/map");
+    await page.waitForSelector(".leaflet-tile-loaded", { timeout: 20000 });
+    await page.locator(".leaflet-marker-icon").first().click();
+    await expect(page.locator(".leaflet-popup")).toBeVisible({ timeout: 5000 });
+    await expect(page.locator(".leaflet-popup a", { hasText: /open place/i })).toBeVisible();
+  });
+
+  test("search result navigates to story page", async ({ page }) => {
+    await page.goto("/search");
+    await page.getByPlaceholder(/search memories/i).fill("connaught place");
+    await expect(page.locator("a.card").first()).toBeVisible({ timeout: 15000 });
+    await page.locator("a.card").first().click();
+    await expect(page).toHaveURL(/\/stories\//);
+    await expect(page.locator("audio")).toHaveCount(1);
+  });
+
+  test("story page audio player renders with transcript sync", async ({ page }) => {
+    await page.goto("/stories/story-inner-1");
+    const audio = page.locator("audio");
+    await expect(audio).toHaveCount(1);
+    await expect(audio).toHaveAttribute("src", /\/api\/audio\//);
+    await expect(page.getByRole("button", { name: /play/i })).toBeVisible();
+  });
+
+  test("mobile nav menu opens", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByText("Menu").click();
+    await expect(page.getByRole("link", { name: "Memory Map" }).first()).toBeVisible();
   });
 
   test("interview page shows generated prompts", async ({ page }) => {

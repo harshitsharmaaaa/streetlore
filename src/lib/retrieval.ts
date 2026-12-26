@@ -224,28 +224,37 @@ Rules:
   };
 
   let answer: PlaceAnswer;
-  let model = "sarvam-105b";
-  try {
-    const raw = await chatCompletion({
-      model,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      jsonSchema,
-      maxTokens: 4000,
-      reasoningEffort: "none",
-    });
-    if (process.env.DEBUG_ASK) console.error("ASK RAW:", raw.slice(0, 3000));
-    answer = answerSchema.parse(JSON.parse(raw));
-  } catch (e) {
-    answer = {
-      answer:
-        "I found related memories, but I couldn't construct a reliable evidence-backed answer right now. Please try again or browse the source stories directly.",
-      confidence: 0,
-      citations: [],
-      limitations: [e instanceof Error ? e.message : "answer generation failed"],
-    };
+  const model = "sarvam-105b";
+  let lastErr: unknown = null;
+  answer = {
+    answer:
+      "I found related memories, but I couldn't construct a reliable evidence-backed answer right now. Please try again or browse the source stories directly.",
+    confidence: 0,
+    citations: [],
+    limitations: [],
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const raw = await chatCompletion({
+        model,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: user },
+        ],
+        jsonSchema,
+        maxTokens: 4000,
+        reasoningEffort: "none",
+      });
+      if (process.env.DEBUG_ASK) console.error("ASK RAW:", raw.slice(0, 3000));
+      answer = answerSchema.parse(JSON.parse(raw));
+      lastErr = null;
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (lastErr) {
+    answer.limitations = [lastErr instanceof Error ? lastErr.message : "answer generation failed"];
   }
 
   const citations = answer.citations
