@@ -48,6 +48,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
   const [placeType, setPlaceType] = useState("all");
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  const didInitialFit = useRef(false);
 
   const languages = useMemo(
     () => Array.from(new Set(memories.flatMap((m) => m.stories.map((s) => s.languageCode)))).sort(),
@@ -101,11 +102,14 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
         zoomControl: true,
         attributionControl: true,
       });
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        maxZoom: 20,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
-      }).addTo(map);
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 19,
+          attribution:
+            'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012 | <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        },
+      ).addTo(map);
       layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
       map.whenReady(() => setReady(true));
@@ -158,8 +162,11 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
         .addTo(layer);
       bounds.push([loc.lat, loc.lng]);
     }
-    if (bounds.length && filtered.length !== memories.length) {
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    if (bounds.length) {
+      if (filtered.length !== memories.length || !didInitialFit.current) {
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+        didInitialFit.current = true;
+      }
     }
   }, [filtered, ready, memories.length]);
 
@@ -228,7 +235,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
           </div>
         )}
         <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-xl bg-white/90 px-3 py-2 text-[11px] text-[var(--color-ink-soft)] backdrop-blur">
-          © OpenStreetMap · © CARTO · Voyager style · {memories.length} places · {memories.reduce((a, m) => a + m.storyCount, 0)} memories
+          © Esri, HERE, Garmin, © OpenStreetMap contributors · {memories.length} places · {memories.reduce((a, m) => a + m.storyCount, 0)} memories
         </div>
       </div>
     </div>
