@@ -21,3 +21,14 @@
 - E2E suite now 14 tests: marker popup, search→story nav, audio element, mobile nav, map filter sync, live ask. All passing.
 - askPlace now retries once on malformed-JSON/validation failure (was single-shot -> honest but empty fallback).
 - Design pass shipped: dropcap summaries, decade bar, marker animation, AskBox suggestions, loading skeletons.
+
+## Session 3 cont.3 — demo video + wrap
+- demo.spec.ts records full judge-narrative video (map->place->ask->story->share->search), 20s runtime, video.webm in test-results.
+- E2E suite: 15 tests total (14 core + 1 demo), all passing.
+- Committed through 17697c8.
+
+## Remaining for next session
+- Lighthouse/a11y pass (not run)
+- Headed-browser mic permission test (not run)
+- Public deployment (BLOCKED: needs one host credential)
+- Deeper design pass possible (score ~7-8/10)
