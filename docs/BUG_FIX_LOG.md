@@ -13,5 +13,10 @@
 ## Interview route 404
 - Param mismatch `[locationId]` vs destructured `id` — fixed.
 
+## Durable processing worker (Phase 2)
+- **Problem**: `after()`-triggered `processStory` was lost on restart; `processing_jobs` table existed but nothing consumed it.
+- **Fix**: `src/lib/worker.ts` polls `processing_jobs` every 2s, claims jobs atomically (`UPDATE ... WHERE status='pending'`), recovers stale `running` jobs after 10min, retries failures up to 4 attempts. Started via `src/instrumentation.ts` in the Next process; `pnpm worker` runs it standalone. `processStory` stages are now idempotent (skip transcript/extraction/translation/embedding when outputs already exist).
+- **Verified**: inserted a pending job for an already-processed story → worker claimed it, skipped all completed stages, marked `completed` in ~3s with zero Sarvam calls.
+
 ## Script env loading
 - `seed-prompts.ts` now calls `process.loadEnvFile?.(".env.local")` like other scripts.

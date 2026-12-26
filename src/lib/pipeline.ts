@@ -375,24 +375,54 @@ export async function processStory(storyId: string, jobId?: string) {
       .all()
       .at(0);
     if (!recording) throw new Error("No recording found for story");
-    const filePath = path.resolve(/* turbopackIgnore: true */ process.cwd(), recording.filePath);
-    const keyterms = await storyKeyterms(storyId);
-    const { transcript, languageCode } = await transcribeAudioBatch({
-      filePath,
-      fileName: path.basename(filePath),
-      mimeType: recording.mimeType ?? undefined,
-      languageCode: story.languageCode === "auto" ? undefined : story.languageCode,
-      keyterms,
-      numSpeakers: 2,
-    });
-    await storeTranscript(storyId, recording.id, transcript, languageCode ?? story.languageCode);
-    await extractStory(storyId);
-    await translateStory(storyId).catch((e) => {
-      console.error("translation failed", storyId, e);
-    });
-    await indexStory(storyId).catch((e) => {
-      console.error("embedding failed", storyId, e);
-    });
+
+    const hasSegments =
+      db.select({ id: transcriptSegments.id })
+        .from(transcriptSegments)
+        .where(eq(transcriptSegments.storyId, storyId))
+        .all().length > 0;
+    if (!hasSegments) {
+      const filePath = path.resolve(/* turbopackIgnore: true */ process.cwd(), recording.filePath);
+      const keyterms = await storyKeyterms(storyId);
+      const { transcript, languageCode } = await transcribeAudioBatch({
+        filePath,
+        fileName: path.basename(filePath),
+        mimeType: recording.mimeType ?? undefined,
+        languageCode: story.languageCode === "auto" ? undefined : story.languageCode,
+        keyterms,
+        numSpeakers: 2,
+      });
+      await storeTranscript(storyId, recording.id, transcript, languageCode ?? story.languageCode);
+    }
+
+    const hasExtraction =
+      db.select({ id: extractions.id })
+        .from(extractions)
+        .where(and(eq(extractions.storyId, storyId), eq(extractions.status, "completed")))
+        .all().length > 0;
+    if (!hasExtraction) await extractStory(storyId);
+
+    const hasTranslations =
+      db.select({ id: translations.id })
+        .from(translations)
+        .where(eq(translations.storyId, storyId))
+        .all().length > 0;
+    if (!hasTranslations) {
+      await translateStory(storyId).catch((e) => {
+        console.error("translation failed", storyId, e);
+      });
+    }
+
+    const hasEmbeddings =
+      db.select({ id: embeddings.id })
+        .from(embeddings)
+        .where(eq(embeddings.storyId, storyId))
+        .all().length > 0;
+    if (!hasEmbeddings) {
+      await indexStory(storyId).catch((e) => {
+        console.error("embedding failed", storyId, e);
+      });
+    }
     db.update(stories)
       .set({ status: "pending_review", updatedAt: new Date().toISOString() })
       .where(eq(stories.id, storyId))

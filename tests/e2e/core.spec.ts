@@ -27,6 +27,27 @@ test.describe("core journeys", () => {
     await expect(page.getByPlaceholder(/ask about/i)).toBeVisible();
   });
 
+  test("map filters respond and sidebar syncs", async ({ page }) => {
+    await page.goto("/map");
+    await page.waitForSelector(".leaflet-tile-loaded", { timeout: 20000 });
+    const initialMarkers = await page.locator(".leaflet-marker-icon").count();
+    await page.getByPlaceholder(/search memories, places/i).fill("regal");
+    await page.waitForTimeout(500);
+    const filteredMarkers = await page.locator(".leaflet-marker-icon").count();
+    expect(filteredMarkers).toBeLessThanOrEqual(initialMarkers);
+    await page.getByPlaceholder(/search memories, places/i).fill("");
+    await page.waitForTimeout(500);
+    expect(await page.locator(".leaflet-marker-icon").count()).toBe(initialMarkers);
+  });
+
+  test("ask this place returns cited answer", async ({ page }) => {
+    await page.goto("/locations/loc-inner-circle");
+    await page.getByPlaceholder(/ask about/i).fill("What was here in the eighties?");
+    await page.getByRole("button", { name: /^ask$/i }).click();
+    await expect(page.getByText(/confidence/i).first()).toBeVisible({ timeout: 90000 });
+    await expect(page.getByText(/evidence/i).first()).toBeVisible();
+  });
+
   test("interview page shows generated prompts", async ({ page }) => {
     await page.goto("/interview/loc-inner-circle");
     await expect(page.getByText(/memory interview/i)).toBeVisible();

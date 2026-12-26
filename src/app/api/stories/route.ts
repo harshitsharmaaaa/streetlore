@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { after } from "next/server";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -15,7 +14,6 @@ import {
   storyLocations,
 } from "@/lib/schema";
 import { eq } from "drizzle-orm";
-import { processStory } from "@/lib/pipeline";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -210,14 +208,6 @@ export async function POST(req: NextRequest) {
       payload: JSON.stringify({ keyterms: input.keyterms ?? null }),
     })
     .run();
-
-  after(async () => {
-    try {
-      await processStory(storyId, jobId);
-    } catch (e) {
-      console.error("processStory failed", storyId, e);
-    }
-  });
 
   return NextResponse.json({ storyId, jobId, shareToken, status: "processing" });
 }
