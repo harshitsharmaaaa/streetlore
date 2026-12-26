@@ -354,13 +354,14 @@ export async function processStory(storyId: string, jobId?: string) {
 
   const markJob = (status: "running" | "completed" | "failed", error?: string) => {
     if (!job) return;
+    const updates: Record<string, unknown> = {
+      status,
+      error: error ?? null,
+      updatedAt: new Date().toISOString(),
+    };
+    if (status === "running") updates.attempts = job.attempts + 1;
     db.update(processingJobs)
-      .set({
-        status,
-        error: error ?? null,
-        attempts: job.attempts + (status === "running" ? 1 : 0),
-        updatedAt: new Date().toISOString(),
-      })
+      .set(updates)
       .where(eq(processingJobs.id, job.id))
       .run();
   };

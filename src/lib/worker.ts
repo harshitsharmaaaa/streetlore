@@ -4,7 +4,7 @@ import { processingJobs, stories } from "./schema";
 import { processStory } from "./pipeline";
 
 const POLL_MS = 2000;
-const STALE_MS = 10 * 60 * 1000;
+const STALE_MS = 30 * 60 * 1000;
 const MAX_ATTEMPTS = 4;
 
 let timer: ReturnType<typeof setInterval> | null = null;

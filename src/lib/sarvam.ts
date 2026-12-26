@@ -36,7 +36,11 @@ async function sarvamFetch<T>(
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const res = await fetch(`${BASE_URL}${path}`, { ...init, headers });
+  const res = await fetch(`${BASE_URL}${path}`, {
+    ...init,
+    headers,
+    signal: init.signal ?? AbortSignal.timeout(120_000),
+  });
   const text = await res.text();
   let data: unknown = null;
   try {
@@ -228,6 +232,8 @@ export async function transcribeAudioBatch(opts: {
   if (opts.numSpeakers) jobParameters.num_speakers = opts.numSpeakers;
   if (opts.keyterms?.length) jobParameters.keyterms = opts.keyterms.slice(0, 50);
 
+  const bytes = await readFile(opts.filePath);
+
   const init = await sarvamFetch<{ job_id: string }>("/speech-to-text/job/v1", {
     method: "POST",
     body: JSON.stringify({ job_parameters: jobParameters }),
@@ -244,7 +250,6 @@ export async function transcribeAudioBatch(opts: {
   const uploadUrl = upload.upload_urls?.[opts.fileName]?.file_url;
   if (!uploadUrl) throw new SarvamError("No upload URL returned", 502, "upload_url_missing");
 
-  const bytes = await readFile(opts.filePath);
   const put = await fetch(uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": opts.mimeType ?? "application/octet-stream" },
