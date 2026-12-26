@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { getDb } from "@/lib/db";
 import { recordings, stories } from "@/lib/schema";
 import { canViewStory } from "@/lib/queries";
+import { DATA_DIR, resolveStoredPath } from "@/lib/paths";
 import { eq } from "drizzle-orm";
 
 export const runtime = "nodejs";
@@ -21,8 +22,8 @@ export async function GET(req: NextRequest, { params }: Params) {
   if (!story) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const key = req.nextUrl.searchParams.get("key");
   if (!canViewStory(story, key)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const dataRoot = path.resolve(process.cwd(), "data") + path.sep;
-  const abs = path.resolve(/* turbopackIgnore: true */ process.cwd(), rec.filePath);
+  const dataRoot = path.resolve(DATA_DIR) + path.sep;
+  const abs = path.resolve(/* turbopackIgnore: true */ resolveStoredPath(rec.filePath));
   if (!abs.startsWith(dataRoot)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (!existsSync(abs)) return NextResponse.json({ error: "Audio file missing" }, { status: 404 });
   const ext = path.extname(abs).toLowerCase();

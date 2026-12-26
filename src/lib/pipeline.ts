@@ -1,6 +1,7 @@
 import { eq, and, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "./db";
+import { resolveStoredPath } from "./paths";
 import {
   contributors,
   entities,
@@ -383,7 +384,7 @@ export async function processStory(storyId: string, jobId?: string) {
         .where(eq(transcriptSegments.storyId, storyId))
         .all().length > 0;
     if (!hasSegments) {
-      const filePath = path.resolve(/* turbopackIgnore: true */ process.cwd(), recording.filePath);
+      const filePath = path.resolve(/* turbopackIgnore: true */ resolveStoredPath(recording.filePath));
       const keyterms = await storyKeyterms(storyId);
       const { transcript, languageCode } = await transcribeAudioBatch({
         filePath,

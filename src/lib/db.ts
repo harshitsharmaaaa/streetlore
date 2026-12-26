@@ -3,10 +3,10 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import * as schema from "./schema";
+import { DATA_DIR, ensureSeedData } from "./paths";
 
 const DB_PATH =
-  process.env.DATABASE_PATH ??
-  path.join(process.cwd(), "data", "streetlore.db");
+  process.env.DATABASE_PATH ?? path.join(DATA_DIR, "streetlore.db");
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS contributors (
@@ -190,6 +190,7 @@ export function getDb() {
     dbInstance = globalThis.__streetloreDb;
     return dbInstance;
   }
+  ensureSeedData();
   mkdirSync(path.dirname(DB_PATH), { recursive: true });
   const sqlite = new Database(DB_PATH);
   sqlite.pragma("journal_mode = WAL");

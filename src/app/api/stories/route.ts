@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
+import { dataFile } from "@/lib/paths";
 import {
   contributors,
   consents,
@@ -109,7 +110,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "A location is required: pick a place on the map or enable GPS." }, { status: 400 });
   }
 
-  const audioDir = path.join(process.cwd(), "data", "audio");
+  const audioDir = dataFile("audio");
   mkdirSync(audioDir, { recursive: true });
   const ext = EXT_BY_MIME[mime] ?? path.extname(audio.name).replace(".", "") ?? "webm";
   const recordingId = randomUUID();
@@ -117,8 +118,8 @@ export async function POST(req: NextRequest) {
   const contributorId = randomUUID();
   const jobId = randomUUID();
   const shareToken = randomUUID();
-  const relPath = path.join("data", "audio", `${recordingId}.${ext}`);
-  const absPath = path.join(process.cwd(), relPath);
+  const relPath = path.join("audio", `${recordingId}.${ext}`);
+  const absPath = path.join(audioDir, `${recordingId}.${ext}`);
   writeFileSync(absPath, Buffer.from(await audio.arrayBuffer()));
 
   db.insert(contributors)
