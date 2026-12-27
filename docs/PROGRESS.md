@@ -32,3 +32,11 @@
 - Headed-browser mic permission test (not run)
 - Public deployment (BLOCKED: needs one host credential)
 - Deeper design pass possible (score ~7-8/10)
+
+## Master mandate cycle (post-pan-India)
+- SHIPPED: AI Oral Historian (interview_sessions + /api/interviews + AiInterviewer chat UI, verified live w/ contextual follow-ups + publish-to-review)
+- SHIPPED: Forgotten Archive (archive_documents + DocAI Parse job pipeline + /archive UI, verified live end-to-end)
+- SHIPPED: Hybrid retrieval in askPlace (semantic+lexical, focused segments)
+- RESEARCH: docs/SARVAM_CAPABILITY_MATRIX.md, docs/FEATURE_RESEARCH.md
+- BLOCKED: Sarvam Voice Agents needs console agent provisioning (external credential)
+- NEXT: transcript studio editing, eval benchmark, archive->memory linking, final package
