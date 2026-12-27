@@ -57,6 +57,8 @@ CREATE TABLE IF NOT EXISTS transcript_segments (
   start_ms INTEGER,
   end_ms INTEGER,
   text TEXT NOT NULL,
+  corrected_text TEXT,
+  corrected_at TEXT,
   language_code TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -225,6 +227,8 @@ export function getDb() {
   sqlite.exec(SCHEMA_SQL);
   try { sqlite.exec("ALTER TABLE archive_documents ADD COLUMN related_stories TEXT"); } catch {}
   try { sqlite.exec("ALTER TABLE archive_documents ADD COLUMN parsed_markdown TEXT"); } catch {}
+  try { sqlite.exec("ALTER TABLE transcript_segments ADD COLUMN corrected_text TEXT"); } catch {}
+  try { sqlite.exec("ALTER TABLE transcript_segments ADD COLUMN corrected_at TEXT"); } catch {}
   dbInstance = drizzle(sqlite, { schema });
   globalThis.__streetloreDb = dbInstance;
   return dbInstance;

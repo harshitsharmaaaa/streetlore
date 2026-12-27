@@ -89,6 +89,8 @@ export const transcriptSegments = sqliteTable("transcript_segments", {
   startMs: integer("start_ms"),
   endMs: integer("end_ms"),
   text: text("text").notNull(),
+  correctedText: text("corrected_text"),
+  correctedAt: text("corrected_at"),
   languageCode: text("language_code"),
   createdAt: text("created_at")
     .notNull()

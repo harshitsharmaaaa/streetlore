@@ -5,6 +5,7 @@ import { canViewStory, getStoryBundle, relatedStoriesFor } from "@/lib/queries";
 import AudioPlayer from "@/components/AudioPlayer";
 import ReviewForm from "@/components/ReviewForm";
 import ShareFamilyButton from "@/components/ShareFamilyButton";
+import { TranscriptSegment } from "@/components/TranscriptSegment";
 
 export const dynamic = "force-dynamic";
 
@@ -182,16 +183,16 @@ export default async function StoryPage({ params, searchParams }: Params) {
             <h2 className="font-serif text-xl font-semibold">Transcript & evidence</h2>
             <div className="mt-4 space-y-3">
               {segments.map((s) => (
-                <div key={s.id} className="rounded-xl border border-[var(--color-line)] bg-white p-3 text-sm">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-soft)]">
-                    <span className="font-semibold text-[var(--color-accent)]">
-                      {s.startMs != null ? `${Math.floor(s.startMs / 1000)}s` : "—"}
-                    </span>
-                    {s.speakerId && <span>speaker {s.speakerId}</span>}
-                    <span>segment {s.seq}</span>
-                  </div>
-                  <p className="mt-1">{s.text}</p>
-                </div>
+                <TranscriptSegment
+                  key={s.id}
+                  storyId={story.id}
+                  seq={s.seq}
+                  startMs={s.startMs}
+                  speakerId={s.speakerId}
+                  text={s.text}
+                  correctedText={s.correctedText}
+                  editable={["draft", "private", "pending_review"].includes(story.status)}
+                />
               ))}
               {!segments.length && <p className="text-sm text-[var(--color-ink-soft)]">No transcript yet.</p>}
             </div>
