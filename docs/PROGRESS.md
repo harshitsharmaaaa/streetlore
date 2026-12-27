@@ -79,3 +79,20 @@
   claim, CP-only scope).
 - Verified: 33/33 location images present; dataset = 33 locations,
   29 published stories, all flagged synthetic.
+
+## Niche expansion
+
+- 23 niche locations added (56 total): Khari Baoli, Bengali Market,
+  Majnu Ka Tila, Godowlia, Lahartara, Tiretti Bazaar, College Street,
+  Sowcarpet, Parry's/George Town, KR Market, Russell Market, Laad
+  Bazaar, Abids, Laxmi Road, Ratan Pole, Aminabad, Hall Bazaar,
+  Sarafa Bazaar, Mapusa Market, Mattancherry, Polo View, Lal Chowk,
+  Goripalayam.
+- 5 new stories through full Sarvam pipeline (en-IN): Sarafa night
+  food, Khari Baoli godowns, Tiretti dawn, Laad bangles, Polo View.
+  All is_synthetic=1.
+- Images: real photos for 14 niche locations; 9 use city-level
+  fallback (no Wikipedia coverage for micro-localities).
+- seed-data bundle synced: 56 locs / 34 stories / 34 wavs (32MB).
+- All location JPEGs capped at 1600px (repo was carrying a 74MB file).
+- Test archive docs/interview sessions purged from seed bundle.
