@@ -40,3 +40,24 @@
 - RESEARCH: docs/SARVAM_CAPABILITY_MATRIX.md, docs/FEATURE_RESEARCH.md
 - BLOCKED: Sarvam Voice Agents needs console agent provisioning (external credential)
 - NEXT: transcript studio editing, eval benchmark, archive->memory linking, final package
+
+## Session update (post-mandate)
+
+- Committed research docs: FEATURE_RESEARCH, SARVAM_CAPABILITY_MATRIX,
+  FEATURE_BACKLOG, FEATURE_DECISION_LOG.
+- Built AI Oral Historian v1 (text turns + 105B interview mode):
+  `src/lib/interviewer.ts`, `/api/interviews` routes, `AiInterviewer`
+  component on `/interview/[locationId]`. Persisted sessions,
+  topic coverage, memory-preserving finish → existing story pipeline.
+- Built Forgotten Archive v1: `/archive` page, DocAI Parse job API,
+  polling, file serving; `archive_documents` table.
+- Memory linking: parsed docs auto-matched to stories via embeddings,
+  shown as "possibly related memories".
+- Retrieval upgrade: hybrid lexical+semantic ranking + focused
+  segment extraction (500-char window around matched terms).
+- Pan-India seed expansion was already in flight: 33 locations,
+  29 stories across 15+ states; images fetched for all.
+- E2E: 16/16 pass including a live interviewer turn.
+- Known gaps: transcript segment editing (studio), voice-agent
+  channel (needs Sarvam console agent), eval benchmark suite,
+  contradiction display, Lighthouse/a11y audit.
