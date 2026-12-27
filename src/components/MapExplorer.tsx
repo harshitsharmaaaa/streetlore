@@ -136,6 +136,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
     for (const loc of filtered) {
       const popupHtml = `
         <div style="padding:14px;max-width:280px;font-family:inherit">
+          <img src="/locations/${loc.id}.jpg" alt="${esc(loc.name)}" style="width:100%;height:120px;object-fit:cover;border-radius:10px;margin-bottom:10px;display:block" onerror="this.remove()" />
           <p style="font-weight:700;font-size:14px;margin:0 0 4px">${esc(loc.name)}</p>
           <p style="font-size:12px;color:#4a4868;margin:0 0 10px">${esc(loc.placeType)} · ${loc.storyCount} memor${loc.storyCount === 1 ? "y" : "ies"}</p>
           <div style="display:flex;flex-direction:column;gap:6px">

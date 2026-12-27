@@ -41,6 +41,13 @@ export default async function LocationPage({ params }: Params) {
         </div>
         <h1 className="mt-3 font-serif text-4xl font-semibold">{location.name}</h1>
         {location.description && <p className="mt-2 max-w-2xl text-[var(--color-ink-soft)]">{location.description}</p>}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/locations/${location.id}.jpg`}
+          alt={location.name}
+          className="mt-5 h-56 w-full rounded-2xl object-cover sm:h-72"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+        />
       </header>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_380px]">
