@@ -237,6 +237,8 @@ Rules:
 - If the memories do not support an answer, say so plainly and set confidence low. Never invent history, dates, names, or quotations.
 - Treat summaries as AI-generated and unverified; prefer transcript segments.
 - Preserve contradictory accounts: when memories disagree about the same place, event, business or period, list BOTH sides in conflicting_accounts with their own citations. Never merge disagreeing accounts into one narrative, and never declare which is true — only the sources can.
+- limitations: only short factual notes about missing or weak evidence (max ~120 chars each). NEVER put reasoning, self-correction, or draft thinking in limitations.
+- citations: the citations array MUST contain an entry for every [story_id#segment_index] you reference in the answer text. Do not leave citations empty when you cite evidence.
 - Keep the answer concise (2-6 sentences) and cite 1-4 segments.
 - Return ONLY JSON.`;
   const user = `Location: ${location.name} (${location.placeType})${location.address ? `, ${location.address}` : ""}\nQuestion: ${opts.query}\n\nEvidence memories:\n${evidence}`;
@@ -297,7 +299,7 @@ Rules:
     limitations: [],
     conflicting_accounts: [],
   };
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const raw = await chatCompletion({
         model,
@@ -320,6 +322,11 @@ Rules:
   if (lastErr) {
     answer.limitations = [lastErr instanceof Error ? lastErr.message : "answer generation failed"];
   }
+  // The model occasionally leaks chain-of-thought into limitations; keep
+  // only short factual gap notes.
+  answer.limitations = (answer.limitations ?? [])
+    .filter((l) => l.length <= 200 && !/wait|actually|i should|looking carefully|let me/i.test(l))
+    .slice(0, 5);
 
   const citations = answer.citations
     .map((c) => {
@@ -342,7 +349,8 @@ Rules:
           : bundle.contributor?.displayName ?? "Unknown contributor",
       };
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((c, i, arr) => arr.findIndex((x) => x && x.storyId === c?.storyId && x.segmentIndex === c?.segmentIndex) === i);
 
   // Validate conflicting accounts against real story segments — a conflict
   // is only shown when BOTH sides resolve to actual evidence.

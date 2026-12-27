@@ -52,3 +52,35 @@ for q in ...; do curl -s -X POST localhost:3000/api/locations/$LOC/ask \
 ```
 Score citation_precision per case; report Recall@k as "expected story
 appeared in citations". Do not report aggregate scores until ≥20 cases run.
+
+## Results — first live run (pre-fix baseline)
+
+24 cases executed against localhost with live Sarvam calls.
+
+- **Citation recall: 16/22 answerable cases (73%)**
+- **Abstention: 2/2 correct** (out-of-scope queries returned confidence 0.1)
+- Cross-lingual worked: Hindi query→Hindi story, Bengali→Bengali,
+  Korean→English story, English→Hindi story all cited correctly.
+
+### Failure analysis (all root-caused, fixes shipped)
+1. **3× malformed JSON** (`Expected ',' or '}'` at ~6–9k chars): Sarvam
+   105B emits unescaped quotes in long structured output; 2-attempt retry
+   was insufficient → bumped to 3 attempts + tightened output rules.
+   Retest: all 3 previously-failing queries now answer at 0.85–0.95 conf.
+2. **1× empty citations with in-text [story#seq] refs**: model put refs in
+   prose but left the citations array empty → prompt now requires array
+   entries for every referenced segment.
+3. **Reasoning leaked into `limitations`**: model's chain-of-thought
+   ("Wait, the user provided…") stored as limitations → post-filter drops
+   entries >200 chars or containing reasoning markers.
+4. **1× romanized Tanglish query**: genuinely unsupported — romanized
+   Tamil isn't reliably handled; documented as known limit.
+5. **Duplicate citations** (same segment cited 3–4×): now deduped by
+   story_id+segment_index before returning.
+
+Post-fix spot retest (4 cases incl. all malformed-JSON failures):
+100% answered with valid citations, conf 0.85–0.95, clean limitations.
+
+### Still owed
+- Full 24-case re-run post-fix for a comparable score.
+- Conflict cases (need a second contradictory story seeded).
