@@ -9,7 +9,7 @@ import { TranscriptSegment } from "@/components/TranscriptSegment";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ key?: string }> };
+type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ key?: string; t?: string }> };
 
 export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
   const { id } = await params;
@@ -49,7 +49,7 @@ function parseExtraction(json: string | null) {
 
 export default async function StoryPage({ params, searchParams }: Params) {
   const { id } = await params;
-  const { key } = await searchParams;
+  const { key, t } = await searchParams;
   const bundle = getStoryBundle(id);
   if (!bundle) notFound();
   const { story, contributor, recording, segments, extraction, entities, relations, locations: locs, translations } = bundle;
@@ -164,6 +164,7 @@ export default async function StoryPage({ params, searchParams }: Params) {
         <section className="mt-6">
           <AudioPlayer
             src={audioSrc}
+            initialSeekSec={t ? Number(t) : undefined}
             title={`${story.title} — original recording`}
             segments={segments.map((s) => ({
               id: s.id,

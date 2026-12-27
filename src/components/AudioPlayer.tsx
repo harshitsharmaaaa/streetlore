@@ -22,10 +22,12 @@ export default function AudioPlayer({
   src,
   segments = [],
   title = "Original recording",
+  initialSeekSec,
 }: {
   src: string;
   segments?: Segment[];
   title?: string;
+  initialSeekSec?: number;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -45,7 +47,13 @@ export default function AudioPlayer({
         setActiveSeq(active ? active.seq : null);
       }
     };
-    const onMeta = () => setDuration(audio.duration || 0);
+    const onMeta = () => {
+      setDuration(audio.duration || 0);
+      if (initialSeekSec && initialSeekSec > 0) {
+        audio.currentTime = Math.min(initialSeekSec, audio.duration || initialSeekSec);
+        setTime(audio.currentTime);
+      }
+    };
     const onEnd = () => setPlaying(false);
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("loadedmetadata", onMeta);

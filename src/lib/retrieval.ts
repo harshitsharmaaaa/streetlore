@@ -115,6 +115,19 @@ const answerSchema = z.object({
     )
     .default([]),
   limitations: z.array(z.string()).default([]),
+  conflicting_accounts: z
+    .array(
+      z.object({
+        claim_a: z.string(),
+        story_id_a: z.string(),
+        segment_index_a: z.number().int(),
+        claim_b: z.string(),
+        story_id_b: z.string(),
+        segment_index_b: z.number().int(),
+        note: z.string().default(""),
+      }),
+    )
+    .default([]),
 });
 export type PlaceAnswer = z.infer<typeof answerSchema>;
 
@@ -157,6 +170,7 @@ export async function askPlace(opts: { locationId: string; query: string; limitS
       confidence: 0,
       citations: [],
       limitations: ["No published source memories are linked to this location."],
+      conflicting_accounts: [],
     };
     db.insert(answers)
       .values({
@@ -169,7 +183,7 @@ export async function askPlace(opts: { locationId: string; query: string; limitS
         status: "completed",
       })
       .run();
-    return { answer, citations: [] };
+    return { answer, citations: [], conflicts: [] };
   }
 
   // Hybrid ranking: semantic embedding similarity + lexical term overlap.
@@ -222,7 +236,7 @@ Rules:
 - Ground every claim in a cited segment. Use citations with story_id and segment_index exactly as shown ([story_id#segment_index]).
 - If the memories do not support an answer, say so plainly and set confidence low. Never invent history, dates, names, or quotations.
 - Treat summaries as AI-generated and unverified; prefer transcript segments.
-- Preserve contradictory accounts: mention when memories disagree.
+- Preserve contradictory accounts: when memories disagree about the same place, event, business or period, list BOTH sides in conflicting_accounts with their own citations. Never merge disagreeing accounts into one narrative, and never declare which is true — only the sources can.
 - Keep the answer concise (2-6 sentences) and cite 1-4 segments.
 - Return ONLY JSON.`;
   const user = `Location: ${location.name} (${location.placeType})${location.address ? `, ${location.address}` : ""}\nQuestion: ${opts.query}\n\nEvidence memories:\n${evidence}`;
@@ -251,6 +265,23 @@ Rules:
           },
         },
         limitations: { type: "array", items: { type: "string" } },
+        conflicting_accounts: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["claim_a", "story_id_a", "segment_index_a", "claim_b", "story_id_b", "segment_index_b", "note"],
+            properties: {
+              claim_a: { type: "string" },
+              story_id_a: { type: "string" },
+              segment_index_a: { type: "integer" },
+              claim_b: { type: "string" },
+              story_id_b: { type: "string" },
+              segment_index_b: { type: "integer" },
+              note: { type: "string" },
+            },
+          },
+        },
       },
     },
   };
@@ -264,6 +295,7 @@ Rules:
     confidence: 0,
     citations: [],
     limitations: [],
+    conflicting_accounts: [],
   };
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -312,6 +344,32 @@ Rules:
     })
     .filter(Boolean);
 
+  // Validate conflicting accounts against real story segments — a conflict
+  // is only shown when BOTH sides resolve to actual evidence.
+  const conflicts = (answer.conflicting_accounts ?? [])
+    .map((cf) => {
+      const side = (storyId: string, segmentIndex: number) => {
+        const bundle = bundles.find((b) => b.bundle!.story.id === storyId)?.bundle;
+        if (!bundle) return null;
+        const seg = bundle.segments.find((s) => s.seq === segmentIndex);
+        return {
+          storyId,
+          storyTitle: bundle.story.title,
+          segmentIndex,
+          startMs: seg?.startMs ?? null,
+          quote: seg?.correctedText ?? seg?.text ?? "",
+          contributor: bundle.contributor?.isAnonymous
+            ? "Anonymous contributor"
+            : bundle.contributor?.displayName ?? "Unknown contributor",
+        };
+      };
+      const a = side(cf.story_id_a, cf.segment_index_a);
+      const b = side(cf.story_id_b, cf.segment_index_b);
+      if (!a || !b) return null;
+      return { claimA: cf.claim_a, accountA: a, claimB: cf.claim_b, accountB: b, note: cf.note };
+    })
+    .filter(Boolean);
+
   db.insert(answers)
     .values({
       id: answerId,
@@ -323,7 +381,7 @@ Rules:
       status: "completed",
     })
     .run();
-  return { answer, citations };
+  return { answer, citations, conflicts };
 }
 
 // Archive → memory linking: embed parsed document text and return the

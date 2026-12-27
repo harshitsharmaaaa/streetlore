@@ -17,6 +17,21 @@ type Citation = {
   recordedAt: string | null;
   contributor: string;
 };
+type ConflictAccount = {
+  storyId: string;
+  storyTitle: string;
+  segmentIndex: number;
+  startMs: number | null;
+  quote: string;
+  contributor: string;
+};
+type Conflict = {
+  claimA: string;
+  accountA: ConflictAccount;
+  claimB: string;
+  accountB: ConflictAccount;
+  note: string;
+};
 type Answer = {
   answer: string;
   confidence: number;
@@ -35,7 +50,7 @@ export default function AskBox({
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ answer: Answer; citations: Citation[] } | null>(null);
+  const [result, setResult] = useState<{ answer: Answer; citations: Citation[]; conflicts?: Conflict[] } | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -156,6 +171,39 @@ export default function AskBox({
               </ul>
             </div>
           )}
+          {result.conflicts && result.conflicts.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
+                Conflicting accounts — shown separately, not merged
+              </p>
+              <div className="mt-2 space-y-2">
+                {result.conflicts.map((cf, i) => (
+                  <div key={i} className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {[
+                        { claim: cf.claimA, acc: cf.accountA, label: "Account A" },
+                        { claim: cf.claimB, acc: cf.accountB, label: "Account B" },
+                      ].map(({ claim, acc, label }) => (
+                        <div key={label} className="rounded-lg bg-white p-3">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">{label}</p>
+                          <p className="mt-1">{claim}</p>
+                          <Link
+                            href={`/stories/${acc.storyId}${acc.startMs != null ? `?t=${Math.floor(acc.startMs / 1000)}` : ""}`}
+                            className="mt-2 inline-block text-xs font-semibold text-[var(--color-indigo)] hover:underline"
+                          >
+                            {acc.storyTitle} · {acc.contributor}
+                            {acc.startMs != null ? ` · ${Math.floor(acc.startMs / 1000)}s` : ""}
+                          </Link>
+                          {acc.quote && <p className="mt-1 text-xs italic text-[var(--color-ink-soft)]">“{acc.quote.slice(0, 160)}{acc.quote.length > 160 ? "…" : ""}”</p>}
+                        </div>
+                      ))}
+                    </div>
+                    {cf.note && <p className="mt-2 text-xs text-[var(--color-ink-soft)]">{cf.note}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {result.citations.length > 0 && (
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">Evidence</p>
@@ -163,7 +211,10 @@ export default function AskBox({
                 {result.citations.map((c, i) => (
                   <div key={i} className="rounded-xl border border-[var(--color-line)] bg-white p-3 text-sm">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-soft)]">
-                      <Link href={`/stories/${c.storyId}`} className="font-semibold text-[var(--color-indigo)] hover:underline">
+                      <Link
+                        href={`/stories/${c.storyId}${c.startMs != null ? `?t=${Math.floor(c.startMs / 1000)}` : ""}`}
+                        className="font-semibold text-[var(--color-indigo)] hover:underline"
+                      >
                         {c.storyTitle}
                       </Link>
                       <span>· {c.contributor}</span>
