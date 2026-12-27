@@ -170,6 +170,18 @@ CREATE TABLE IF NOT EXISTS share_collection_stories (
   story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
   PRIMARY KEY (collection_id, story_id)
 );
+CREATE TABLE IF NOT EXISTS interview_sessions (
+  id TEXT PRIMARY KEY,
+  location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+  language_code TEXT NOT NULL DEFAULT 'en-IN',
+  status TEXT NOT NULL DEFAULT 'active',
+  topics_covered TEXT NOT NULL DEFAULT '[]',
+  transcript TEXT NOT NULL DEFAULT '[]',
+  summary TEXT,
+  story_id TEXT REFERENCES stories(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_stories_status ON stories(status);
 CREATE INDEX IF NOT EXISTS idx_stories_visibility ON stories(visibility);
 CREATE INDEX IF NOT EXISTS idx_segments_story ON transcript_segments(story_id);

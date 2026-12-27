@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getLocation } from "@/lib/queries";
 import { ensurePromptsForLocation } from "@/lib/prompts";
 import InterviewClient from "@/components/InterviewClient";
+import AiInterviewer from "@/components/AiInterviewer";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function InterviewPage({ params }: Params) {
       <div className="mt-6">
         <InterviewClient locationId={location.id} locationName={location.name} prompts={prompts} />
       </div>
+      <AiInterviewer locationId={location.id} locationName={location.name} />
     </div>
   );
 }

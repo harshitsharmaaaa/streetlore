@@ -282,3 +282,22 @@ export const answers = sqliteTable("answers", {
     .notNull()
     .default(sql`(datetime('now'))`),
 });
+
+export const interviewSessions = sqliteTable("interview_sessions", {
+  id: text("id").primaryKey(),
+  locationId: text("location_id")
+    .notNull()
+    .references(() => locations.id, { onDelete: "cascade" }),
+  languageCode: text("language_code").notNull().default("en-IN"),
+  status: text("status").notNull().default("active"),
+  topicsCovered: text("topics_covered").notNull().default("[]"),
+  transcript: text("transcript").notNull().default("[]"),
+  summary: text("summary"),
+  storyId: text("story_id").references(() => stories.id),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});
