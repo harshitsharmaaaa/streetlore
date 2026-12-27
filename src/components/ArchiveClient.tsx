@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 type Doc = {
   id: string;
@@ -10,6 +11,7 @@ type Doc = {
   status: string;
   parseStatus: string;
   parsedMarkdown: string | null;
+  relatedStories?: { storyId: string; score: number; title?: string }[] | string | null;
   fileUrl: string | null;
   createdAt: string;
 };
@@ -31,7 +33,10 @@ export default function ArchiveClient({ locations, initialLocationId }: { locati
   async function refresh() {
     const res = await fetch("/api/archive");
     const j = await res.json();
-    setDocs(j.documents ?? []);
+    setDocs((j.documents ?? []).map((d: Doc) => ({
+      ...d,
+      relatedStories: typeof d.relatedStories === "string" ? JSON.parse(d.relatedStories || "[]") : d.relatedStories,
+    })));
   }
 
   useEffect(() => { refresh(); }, []);
@@ -131,6 +136,21 @@ export default function ArchiveClient({ locations, initialLocationId }: { locati
                     <p className="text-sm text-[var(--color-ink-soft)]">
                       {d.parseStatus === "parsing" ? "Sarvam Vision is reading this document — check back in a few seconds." : "No parsed text yet."}
                     </p>
+                  )}
+                  {Array.isArray(d.relatedStories) && d.relatedStories.length > 0 && (
+                    <div className="rounded-lg border border-[var(--color-indigo)]/30 bg-[var(--color-indigo)]/5 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-indigo)]">
+                        Possibly related memories ({d.relatedStories.length})
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {d.relatedStories.map((r) => (
+                          <Link key={r.storyId} href={`/stories/${r.storyId}`} className="chip hover:border-[var(--color-indigo)]">
+                            {r.title ?? r.storyId} · {(r.score * 100).toFixed(0)}%
+                          </Link>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-[var(--color-ink-soft)]">Suggested by semantic similarity — review both sources before treating the connection as fact.</p>
+                    </div>
                   )}
                   <p className="text-xs text-[var(--color-ink-soft)]">
                     AI-parsed text — verify against the original before citing. Status: {d.status} (human review required before publish).

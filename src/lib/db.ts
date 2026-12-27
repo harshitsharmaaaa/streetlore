@@ -193,6 +193,7 @@ CREATE TABLE IF NOT EXISTS archive_documents (
   sarvam_job_id TEXT,
   parse_status TEXT NOT NULL DEFAULT 'pending',
   parsed_markdown TEXT,
+  related_stories TEXT,
   status TEXT NOT NULL DEFAULT 'pending_review',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -222,6 +223,8 @@ export function getDb() {
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("foreign_keys = ON");
   sqlite.exec(SCHEMA_SQL);
+  try { sqlite.exec("ALTER TABLE archive_documents ADD COLUMN related_stories TEXT"); } catch {}
+  try { sqlite.exec("ALTER TABLE archive_documents ADD COLUMN parsed_markdown TEXT"); } catch {}
   dbInstance = drizzle(sqlite, { schema });
   globalThis.__streetloreDb = dbInstance;
   return dbInstance;

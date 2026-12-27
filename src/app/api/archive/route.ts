@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { archiveDocuments, locations } from "@/lib/schema";
+import { archiveDocuments, locations, stories } from "@/lib/schema";
+import { inArray } from "drizzle-orm";
 import { dataFile } from "@/lib/paths";
 import { submitParse } from "@/lib/docai";
 
@@ -19,7 +20,27 @@ export async function GET(req: NextRequest) {
   const db = getDb();
   const rows = db.select().from(archiveDocuments).all();
   const filtered = locationId ? rows.filter((r) => r.locationId === locationId) : rows;
-  return NextResponse.json({ documents: filtered });
+  // Enrich related-story suggestions with titles for display.
+  const relIds = [...new Set(filtered.flatMap((r) => {
+    try { return (JSON.parse(r.relatedStories || "[]") as { storyId: string }[]).map((x) => x.storyId); }
+    catch { return []; }
+  }))];
+  const titleById = new Map<string, string>();
+  if (relIds.length) {
+    for (const s of db.select({ id: stories.id, title: stories.title }).from(stories).where(inArray(stories.id, relIds)).all()) {
+      titleById.set(s.id, s.title);
+    }
+  }
+  const documents = filtered.map((r) => ({
+    ...r,
+    relatedStories: (() => {
+      try {
+        return (JSON.parse(r.relatedStories || "[]") as { storyId: string; score: number }[])
+          .map((x) => ({ ...x, title: titleById.get(x.storyId) ?? x.storyId }));
+      } catch { return []; }
+    })(),
+  }));
+  return NextResponse.json({ documents });
 }
 
 export async function POST(req: NextRequest) {

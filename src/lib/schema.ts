@@ -315,6 +315,7 @@ export const archiveDocuments = sqliteTable("archive_documents", {
   sarvamJobId: text("sarvam_job_id"),
   parseStatus: text("parse_status").notNull().default("pending"),
   parsedMarkdown: text("parsed_markdown"),
+  relatedStories: text("related_stories"),
   status: text("status").notNull().default("pending_review"),
   createdAt: text("created_at")
     .notNull()

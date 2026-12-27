@@ -324,3 +324,31 @@ Rules:
     .run();
   return { answer, citations };
 }
+
+// Archive → memory linking: embed parsed document text and return the
+// stories whose stored chunks are most similar. Used to suggest
+// connections between documents and oral histories.
+export async function linkDocumentToStories(markdown: string, limit = 3): Promise<{ storyId: string; score: number }[]> {
+  const db = getDb();
+  const text = markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").slice(0, 6000);
+  if (text.trim().length < 40) return [];
+  let qv: number[];
+  try {
+    [qv] = await embedTexts({ texts: [text], kind: "document" });
+  } catch {
+    return [];
+  }
+  const rows = db.select().from(embeddings).all();
+  const best = new Map<string, number>();
+  for (const e of rows) {
+    const vec = parseVector(e.vector);
+    if (!vec.length) continue;
+    const score = cosine(qv, vec);
+    if (score > (best.get(e.storyId) ?? -1)) best.set(e.storyId, score);
+  }
+  return [...best.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .filter(([, s]) => s > 0.35)
+    .map(([storyId, score]) => ({ storyId, score: Math.round(score * 1000) / 1000 }));
+}

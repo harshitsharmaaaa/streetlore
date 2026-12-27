@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { archiveDocuments } from "@/lib/schema";
 import { parseStatus, fetchParsedMarkdown, TERMINAL } from "@/lib/docai";
+import { linkDocumentToStories } from "@/lib/retrieval";
 import { resolveStoredPath } from "@/lib/paths";
 import { existsSync } from "node:fs";
 
@@ -23,12 +24,14 @@ export async function GET(_req: NextRequest, { params }: Params) {
       const st = await parseStatus(doc.sarvamJobId);
       if (st === "completed" || st === "partially_completed") {
         const md = await fetchParsedMarkdown(doc.sarvamJobId);
+        const related = await linkDocumentToStories(md).catch(() => []);
         db.update(archiveDocuments)
-          .set({ parseStatus: "done", parsedMarkdown: md })
+          .set({ parseStatus: "done", parsedMarkdown: md, relatedStories: JSON.stringify(related) })
           .where(eq(archiveDocuments.id, id))
           .run();
         doc.parseStatus = "done";
         doc.parsedMarkdown = md;
+        doc.relatedStories = JSON.stringify(related);
       } else if (TERMINAL.has(st)) {
         db.update(archiveDocuments).set({ parseStatus: "failed" }).where(eq(archiveDocuments.id, id)).run();
         doc.parseStatus = "failed";
@@ -49,6 +52,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     status: doc.status,
     parseStatus: doc.parseStatus,
     parsedMarkdown: doc.parsedMarkdown,
+    relatedStories: doc.relatedStories ? JSON.parse(doc.relatedStories) : [],
     fileUrl: existsSync(abs) ? fileUrl : null,
     createdAt: doc.createdAt,
   });
