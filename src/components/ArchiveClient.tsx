@@ -11,7 +11,7 @@ type Doc = {
   status: string;
   parseStatus: string;
   parsedMarkdown: string | null;
-  relatedStories?: { storyId: string; score: number; title?: string }[] | string | null;
+  relatedStories?: { storyId: string; score: number; title?: string; status?: string }[] | string | null;
   fileUrl: string | null;
   createdAt: string;
 };
@@ -75,6 +75,15 @@ export default function ArchiveClient({ locations, initialLocationId }: { locati
     } finally {
       setBusy(false);
     }
+  }
+
+  async function reviewLink(docId: string, storyId: string, linkStatus: "approved" | "rejected") {
+    await fetch(`/api/archive/${docId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ storyId, linkStatus }),
+    }).catch(() => {});
+    await refresh();
   }
 
   const locName = (id: string) => locations.find((l) => l.id === id)?.name ?? id;
@@ -142,14 +151,36 @@ export default function ArchiveClient({ locations, initialLocationId }: { locati
                       <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-indigo)]">
                         Possibly related memories ({d.relatedStories.length})
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {d.relatedStories.map((r) => (
-                          <Link key={r.storyId} href={`/stories/${r.storyId}`} className="chip hover:border-[var(--color-indigo)]">
-                            {r.title ?? r.storyId} · {(r.score * 100).toFixed(0)}%
-                          </Link>
-                        ))}
+                      <div className="mt-2 space-y-2">
+                        {d.relatedStories.map((r) => {
+                          const st = r.status ?? "suggested";
+                          return (
+                            <div key={r.storyId} className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={`/stories/${r.storyId}`}
+                                className={`chip ${st === "rejected" ? "opacity-50 line-through" : "hover:border-[var(--color-indigo)]"} ${st === "approved" ? "border-emerald-400 bg-emerald-50" : ""}`}
+                              >
+                                {r.title ?? r.storyId} · {(r.score * 100).toFixed(0)}%
+                                {st === "approved" && " ✓"}
+                                {st === "rejected" && " ✕"}
+                              </Link>
+                              {st !== "approved" && (
+                                <button onClick={() => reviewLink(d.id, r.storyId, "approved")} className="text-xs font-semibold text-emerald-700 hover:underline">
+                                  Approve
+                                </button>
+                              )}
+                              {st !== "rejected" && (
+                                <button onClick={() => reviewLink(d.id, r.storyId, "rejected")} className="text-xs font-semibold text-red-600 hover:underline">
+                                  Reject
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
-                      <p className="mt-2 text-xs text-[var(--color-ink-soft)]">Suggested by semantic similarity — review both sources before treating the connection as fact.</p>
+                      <p className="mt-2 text-xs text-[var(--color-ink-soft)]">
+                        Suggested by semantic similarity — approve a link only after checking both sources. Approved links are human-verified connections, not machine claims.
+                      </p>
                     </div>
                   )}
                   <p className="text-xs text-[var(--color-ink-soft)]">

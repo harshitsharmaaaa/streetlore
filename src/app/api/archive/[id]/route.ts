@@ -58,3 +58,36 @@ export async function GET(_req: NextRequest, { params }: Params) {
   });
 }
 
+type RelatedLink = { storyId: string; score: number; title?: string; status?: string };
+
+/**
+ * PATCH /api/archive/[id] — human review of a suggested document↔memory
+ * link. Body: { storyId, linkStatus: "approved" | "rejected" | "suggested" }.
+ * Links are suggestions until a human approves them — never presented as
+ * verified corroboration.
+ */
+export async function PATCH(req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  const db = getDb();
+  const doc = db.select().from(archiveDocuments).where(eq(archiveDocuments.id, id)).get();
+  if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const body = await req.json().catch(() => null);
+  const storyId = String(body?.storyId ?? "");
+  const linkStatus = String(body?.linkStatus ?? "");
+  if (!storyId || !["approved", "rejected", "suggested"].includes(linkStatus)) {
+    return NextResponse.json({ error: "storyId and linkStatus (approved|rejected|suggested) required" }, { status: 400 });
+  }
+
+  const links: RelatedLink[] = doc.relatedStories ? JSON.parse(doc.relatedStories) : [];
+  const link = links.find((l) => l.storyId === storyId);
+  if (!link) return NextResponse.json({ error: "link not found" }, { status: 404 });
+  link.status = linkStatus;
+
+  db.update(archiveDocuments)
+    .set({ relatedStories: JSON.stringify(links) })
+    .where(eq(archiveDocuments.id, id))
+    .run();
+  return NextResponse.json({ ok: true, storyId, linkStatus });
+}
+
