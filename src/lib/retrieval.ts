@@ -118,6 +118,28 @@ const answerSchema = z.object({
 });
 export type PlaceAnswer = z.infer<typeof answerSchema>;
 
+// Semantic relevance per story for a query, using stored chunk embeddings.
+async function semanticScoresForQuery(query: string): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const db = getDb();
+  let qv: number[] | null = null;
+  try {
+    const [v] = await embedTexts({ texts: [query], kind: "query" });
+    qv = v;
+  } catch {
+    return out;
+  }
+  if (!qv?.length) return out;
+  const rows = db.select().from(embeddings).all();
+  for (const e of rows) {
+    const vec = parseVector(e.vector);
+    if (!vec.length) continue;
+    const score = cosine(qv, vec);
+    out.set(e.storyId, Math.max(out.get(e.storyId) ?? -1, score));
+  }
+  return out;
+}
+
 export async function askPlace(opts: { locationId: string; query: string; limitStories?: number }) {
   const db = getDb();
   const location = db.select().from(locations).where(eq(locations.id, opts.locationId)).get();
@@ -150,13 +172,15 @@ export async function askPlace(opts: { locationId: string; query: string; limitS
     return { answer, citations: [] };
   }
 
-  // Rank bundles by simple lexical overlap with the query, then cap evidence size.
+  // Hybrid ranking: semantic embedding similarity + lexical term overlap.
   const qTerms = opts.query.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+  const sem = await semanticScoresForQuery(opts.query).catch(() => new Map<string, number>());
   const ranked = bundles
     .map((b) => {
       const text = `${b.bundle!.story.title} ${b.bundle!.story.summary ?? ""} ${b.bundle!.segments.map((s) => s.text).join(" ")}`.toLowerCase();
-      const score = qTerms.reduce((acc, t) => acc + (text.includes(t) ? 1 : 0), 0);
-      return { ...b, score };
+      const lexical = qTerms.reduce((acc, t) => acc + (text.includes(t) ? 1 : 0), 0);
+      const semantic = sem.get(b.bundle!.story.id) ?? 0;
+      return { ...b, score: semantic * 2 + lexical };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
@@ -176,7 +200,14 @@ export async function askPlace(opts: { locationId: string; query: string; limitS
     evidence += `Recorded/associated date: ${story.recordedAt ?? "unknown"}\n`;
     evidence += `Summary (AI-generated, unverified): ${story.summary ?? "none"}\n`;
     evidence += `Evidence type: ${bundle.extraction?.validatedJson ? "see extraction" : "transcript only"}\n`;
-    for (const s of bundle.segments.slice(0, 80)) {
+    // Include only segments relevant to the query (term overlap), capped —
+    // keeps evidence focused instead of dumping whole transcripts.
+    const segs = bundle.segments
+      .map((s) => ({ s, hits: qTerms.reduce((acc, t) => acc + (s.text.toLowerCase().includes(t) ? 1 : 0), 0) }))
+      .sort((a, b) => b.hits - a.hits)
+      .slice(0, qTerms.length ? 30 : 80)
+      .map((x) => x.s);
+    for (const s of segs) {
       citationIndex.set(`${story.id}:${s.seq}`, { storyId: story.id, segmentIndex: s.seq });
       const start = s.startMs != null ? `${(s.startMs / 1000).toFixed(1)}s` : "?";
       const end = s.endMs != null ? `${(s.endMs / 1000).toFixed(1)}s` : "?";
