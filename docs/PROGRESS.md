@@ -61,3 +61,21 @@
 - Known gaps: transcript segment editing (studio), voice-agent
   channel (needs Sarvam console agent), eval benchmark suite,
   contradiction display, Lighthouse/a11y audit.
+
+## Session update 2
+
+- Citation deep-links: Ask This Place citations → /stories/{id}?t=sec →
+  AudioPlayer seeks to the cited timestamp.
+- Contradiction accounts: askPlace returns validated conflicting_accounts;
+  AskBox renders Account A/B panel. Real conflict eval still needs a
+  second contradictory story seeded (all 29 stories are is_synthetic=1,
+  ~1 published story per location).
+- Archive link review: PATCH /api/archive/[id] approve/reject suggested
+  document↔memory links; UI states + honest labeling.
+- Transcript export (.txt/.json) on story pages.
+- docs/ASK_EVAL.md: 25 labelled benchmark questions; live run in progress
+  (results → /tmp/eval_results.jsonl, scores to be recorded here).
+- README reconciled with actual implementation (was stale: lexical-only
+  claim, CP-only scope).
+- Verified: 33/33 location images present; dataset = 33 locations,
+  29 published stories, all flagged synthetic.
