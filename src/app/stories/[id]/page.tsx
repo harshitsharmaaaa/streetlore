@@ -6,6 +6,7 @@ import AudioPlayer from "@/components/AudioPlayer";
 import ReviewForm from "@/components/ReviewForm";
 import ShareFamilyButton from "@/components/ShareFamilyButton";
 import { TranscriptSegment } from "@/components/TranscriptSegment";
+import { TranscriptExport } from "@/components/TranscriptExport";
 
 export const dynamic = "force-dynamic";
 
@@ -230,6 +231,26 @@ export default async function StoryPage({ params, searchParams }: Params) {
 
         <aside className="space-y-6">
           <ShareFamilyButton storyId={story.id} storyTitle={story.title} />
+          {segments.length > 0 && (
+            <section className="card p-5">
+              <h2 className="font-serif text-xl font-semibold">Transcript export</h2>
+              <p className="mt-1 text-xs text-[var(--color-ink-soft)]">Download the reviewed transcript — human corrections included, machine text preserved in JSON.</p>
+              <div className="mt-3">
+                <TranscriptExport
+                  storyId={story.id}
+                  storyTitle={story.title}
+                  segments={segments.map((s) => ({
+                    seq: s.seq,
+                    startMs: s.startMs,
+                    endMs: s.endMs,
+                    speakerId: s.speakerId,
+                    text: s.text,
+                    correctedText: s.correctedText,
+                  }))}
+                />
+              </div>
+            </section>
+          )}
           <section className="card p-5">
             <h2 className="font-serif text-xl font-semibold">Extracted knowledge</h2>
             <div className="mt-4 space-y-4 text-sm">
