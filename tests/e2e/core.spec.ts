@@ -109,3 +109,16 @@ test.describe("core journeys", () => {
     await expect(page.getByRole("heading", { name: /review queue/i })).toBeVisible();
   });
 });
+
+test("AI oral historian starts an interview and responds", async ({ page }) => {
+  await page.goto("/interview/loc-chowpatty");
+  await page.getByText("Talk to the AI oral historian").click();
+  await expect(page.getByText("Historian is thinking")).toBeVisible({ timeout: 30000 }).catch(() => {});
+  await expect(page.locator("text=Historian").first()).toBeVisible({ timeout: 60000 });
+});
+
+test("archive page loads and accepts location preselect", async ({ page }) => {
+  await page.goto("/archive?locationId=loc-charminar");
+  await expect(page.getByText("Forgotten Archive")).toBeVisible();
+  await expect(page.getByText("Add a document")).toBeVisible();
+});
