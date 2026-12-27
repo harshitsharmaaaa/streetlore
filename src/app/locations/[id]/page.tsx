@@ -46,7 +46,6 @@ export default async function LocationPage({ params }: Params) {
           src={`/locations/${location.id}.jpg`}
           alt={location.name}
           className="mt-5 h-56 w-full rounded-2xl object-cover sm:h-72"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
         />
       </header>
 
