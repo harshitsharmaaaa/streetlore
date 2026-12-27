@@ -301,3 +301,22 @@ export const interviewSessions = sqliteTable("interview_sessions", {
     .notNull()
     .default(sql`(datetime('now'))`),
 });
+
+export const archiveDocuments = sqliteTable("archive_documents", {
+  id: text("id").primaryKey(),
+  locationId: text("location_id")
+    .notNull()
+    .references(() => locations.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  docType: text("doc_type").notNull().default("document"),
+  languageCode: text("language_code").notNull().default("en-IN"),
+  filePath: text("file_path").notNull(),
+  mimeType: text("mime_type"),
+  sarvamJobId: text("sarvam_job_id"),
+  parseStatus: text("parse_status").notNull().default("pending"),
+  parsedMarkdown: text("parsed_markdown"),
+  status: text("status").notNull().default("pending_review"),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(datetime('now'))`),
+});

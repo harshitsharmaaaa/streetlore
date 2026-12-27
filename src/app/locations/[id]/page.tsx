@@ -38,6 +38,9 @@ export default async function LocationPage({ params }: Params) {
           <Link href={`/interview/${location.id}`} className="chip !border-[var(--color-accent)] !text-[var(--color-accent)] hover:underline">
             🎙 Interview someone here
           </Link>
+          <Link href={`/archive?locationId=${location.id}`} className="chip hover:border-[var(--color-indigo)] hover:text-[var(--color-indigo)]">
+            📄 Archive a document
+          </Link>
         </div>
         <h1 className="mt-3 font-serif text-4xl font-semibold">{location.name}</h1>
         {location.description && <p className="mt-2 max-w-2xl text-[var(--color-ink-soft)]">{location.description}</p>}

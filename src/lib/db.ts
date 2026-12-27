@@ -182,6 +182,20 @@ CREATE TABLE IF NOT EXISTS interview_sessions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS archive_documents (
+  id TEXT PRIMARY KEY,
+  location_id TEXT NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  doc_type TEXT NOT NULL DEFAULT 'document',
+  language_code TEXT NOT NULL DEFAULT 'en-IN',
+  file_path TEXT NOT NULL,
+  mime_type TEXT,
+  sarvam_job_id TEXT,
+  parse_status TEXT NOT NULL DEFAULT 'pending',
+  parsed_markdown TEXT,
+  status TEXT NOT NULL DEFAULT 'pending_review',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE INDEX IF NOT EXISTS idx_stories_status ON stories(status);
 CREATE INDEX IF NOT EXISTS idx_stories_visibility ON stories(visibility);
 CREATE INDEX IF NOT EXISTS idx_segments_story ON transcript_segments(story_id);
