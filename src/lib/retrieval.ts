@@ -177,7 +177,8 @@ export async function askPlace(opts: { locationId: string; query: string; limitS
   const sem = await semanticScoresForQuery(opts.query).catch(() => new Map<string, number>());
   const ranked = bundles
     .map((b) => {
-      const text = `${b.bundle!.story.title} ${b.bundle!.story.summary ?? ""} ${b.bundle!.segments.map((s) => s.text).join(" ")}`.toLowerCase();
+      const segText = (s: { text: string; correctedText?: string | null }) => s.correctedText ?? s.text;
+      const text = `${b.bundle!.story.title} ${b.bundle!.story.summary ?? ""} ${b.bundle!.segments.map(segText).join(" ")}`.toLowerCase();
       const lexical = qTerms.reduce((acc, t) => acc + (text.includes(t) ? 1 : 0), 0);
       const semantic = sem.get(b.bundle!.story.id) ?? 0;
       return { ...b, score: semantic * 2 + lexical };
@@ -203,7 +204,7 @@ export async function askPlace(opts: { locationId: string; query: string; limitS
     // Include only segments relevant to the query (term overlap), capped —
     // keeps evidence focused instead of dumping whole transcripts.
     const segs = bundle.segments
-      .map((s) => ({ s, hits: qTerms.reduce((acc, t) => acc + (s.text.toLowerCase().includes(t) ? 1 : 0), 0) }))
+      .map((s) => ({ s, hits: qTerms.reduce((acc, t) => acc + ((s.correctedText ?? s.text).toLowerCase().includes(t) ? 1 : 0), 0) }))
       .sort((a, b) => b.hits - a.hits)
       .slice(0, qTerms.length ? 30 : 80)
       .map((x) => x.s);
@@ -211,7 +212,7 @@ export async function askPlace(opts: { locationId: string; query: string; limitS
       citationIndex.set(`${story.id}:${s.seq}`, { storyId: story.id, segmentIndex: s.seq });
       const start = s.startMs != null ? `${(s.startMs / 1000).toFixed(1)}s` : "?";
       const end = s.endMs != null ? `${(s.endMs / 1000).toFixed(1)}s` : "?";
-      evidence += `[${story.id}#${s.seq}] (${start}-${end}${s.speakerId ? `, speaker ${s.speakerId}` : ""}) ${s.text}\n`;
+      evidence += `[${story.id}#${s.seq}] (${start}-${end}${s.speakerId ? `, speaker ${s.speakerId}` : ""}) ${s.correctedText ?? s.text}${s.correctedText ? " (human-corrected)" : ""}\n`;
     }
     if (evidence.length > 14000) break;
   }
@@ -300,7 +301,7 @@ Rules:
         segmentId: seg?.id ?? null,
         startMs: seg?.startMs ?? null,
         endMs: seg?.endMs ?? null,
-        quote: c.quote || seg?.text || "",
+        quote: c.quote || seg?.correctedText || seg?.text || "",
         note: c.note,
         languageCode: bundle.story.languageCode,
         recordedAt: bundle.story.recordedAt,
