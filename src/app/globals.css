@@ -163,6 +163,11 @@ body {
   background: var(--color-indigo-deep);
   z-index: 1000 !important;
 }
+.marker-pin.cluster.empty {
+  background: var(--color-paper-dark, #e8e4da);
+  color: var(--color-ink-soft, #4a4868);
+  border-color: #fffdf8;
+}
 @keyframes pin-drop {
   0% { transform: translateY(-14px); opacity: 0; }
   100% { transform: translateY(0); opacity: 1; }

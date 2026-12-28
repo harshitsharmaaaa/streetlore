@@ -144,7 +144,7 @@ export function listPublishedStories(limit = 200) {
 }
 
 export function getMapMemories() {
-  const locationsWithCounts = listLocationsWithCounts().filter((l) => l.storyCount > 0);
+  const locationsWithCounts = listLocationsWithCounts();
   return locationsWithCounts.map((loc) => {
     const locStories = listStoriesForLocation(loc.id).map((s) => ({
       id: s.story.id,

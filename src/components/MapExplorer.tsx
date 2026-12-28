@@ -86,7 +86,10 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
         });
         return { ...m, stories, storyCount: stories.length };
       })
-      .filter((m) => m.storyCount > 0);
+      .filter((m) => {
+        const filtering = query.trim() || language !== "all" || decade !== "all" || placeType !== "all";
+        return filtering ? m.storyCount > 0 : true;
+      });
   }, [memories, query, language, decade, placeType]);
 
   useEffect(() => {
@@ -154,7 +157,7 @@ export default function MapExplorer({ memories }: { memories: MemoryLocation[] }
         </div>`;
       const icon = L.divIcon({
         className: "",
-        html: `<div class="marker-pin cluster">${loc.storyCount}</div>`,
+        html: `<div class="marker-pin cluster${loc.storyCount === 0 ? " empty" : ""}">${loc.storyCount || "·"}</div>`,
         iconSize: [34, 34],
         iconAnchor: [17, 17],
       });
