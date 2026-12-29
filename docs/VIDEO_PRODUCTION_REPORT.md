@@ -2,7 +2,7 @@
 
 ## Deliverables
 - **Final video:** `artifacts/video/StreetLore-Demo-Final.mp4` — 87.6s, 1920×1080, 30fps, H.264 High, yuv420p, AAC 48kHz
-- **Subtitles:** `artifacts/video/StreetLore-Demo.srt` (12 cues, burned in)
+- **Subtitles:** `artifacts/video/StreetLore-Demo.srt` (12 cues, sidecar only (burn-in removed per founder request))
 - **Voiceover:** `artifacts/video/voiceover.wav` + `voiceover-script.md` + per-scene `audio/s1–s9.wav`
 - **Public URL:** https://github.com/harshitsharmaaaa/streetlore/releases/download/demo-v1/StreetLore-Demo-Final.mp4 (GitHub Release `demo-v1`, verified 206 unauthenticated)
 - **Thumbnail:** `artifacts/video/StreetLore-Demo-Thumbnail.png`
